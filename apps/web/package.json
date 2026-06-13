@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "check": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
-    "test:unit": "vitest run --config vitest.config.ts \"src/**/*.unit.test.tsx\"",
-    "test:integration": "vitest run --config vitest.config.ts \"src/**/*.integration.test.tsx\""
+    "test:unit": "vitest run --config vitest.config.ts unit",
+    "test:integration": "vitest run --config vitest.config.ts integration"
   },
   "dependencies": {
     "react": "^19.0.0",
