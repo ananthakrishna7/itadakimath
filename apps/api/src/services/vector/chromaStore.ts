@@ -1,4 +1,9 @@
-import type { VectorDocument, VectorSearchResult, VectorStore } from "./vectorStore.js";
+import type {
+  VectorDocument,
+  VectorMetadata,
+  VectorSearchResult,
+  VectorStore
+} from "./vectorStore.js";
 
 type ChromaCollection = {
   upsert(input: {
@@ -21,6 +26,24 @@ type ChromaClientLike = {
 };
 
 type ChromaConstructor = new (options?: Record<string, unknown>) => ChromaClientLike;
+
+function toVectorMetadata(metadata: Record<string, unknown> | null | undefined) {
+  if (!metadata) return undefined;
+
+  const normalized: VectorMetadata = {};
+  for (const [key, value] of Object.entries(metadata)) {
+    if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean" ||
+      value === null
+    ) {
+      normalized[key] = value;
+    }
+  }
+
+  return normalized;
+}
 
 async function createClient(url: string): Promise<ChromaClientLike> {
   const chromaModule = (await import("chromadb")) as unknown as { ChromaClient: ChromaConstructor };
@@ -61,7 +84,7 @@ export class ChromaVectorStore implements VectorStore {
     return (result.ids?.[0] ?? []).map((id, index) => ({
       id,
       score: result.distances?.[0]?.[index],
-      metadata: result.metadatas?.[0]?.[index] ?? undefined
+      metadata: toVectorMetadata(result.metadatas?.[0]?.[index])
     }));
   }
 }
