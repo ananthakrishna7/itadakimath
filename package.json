@@ -10,6 +10,9 @@
     "build": "pnpm -r build",
     "check": "pnpm -r check",
     "lint": "pnpm -r lint",
+    "test:unit": "pnpm -r test:unit",
+    "test:integration": "pnpm -r test:integration",
+    "test": "pnpm test:unit && pnpm test:integration",
     "format": "prettier --write ."
   },
   "engines": {
