@@ -2,6 +2,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
+import type { FastifyError } from "fastify";
 import { pathToFileURL } from "node:url";
 
 import { env } from "./config/env.js";
@@ -33,10 +34,11 @@ export async function buildApp() {
   await app.register(aiRoutes, { prefix: "/ai" });
 
   app.setErrorHandler((error, _request, reply) => {
-    app.log.error(error);
-    reply.status(error.statusCode ?? 500).send({
-      error: error.name,
-      message: error.message
+    const handledError = error as FastifyError;
+    app.log.error(handledError);
+    reply.status(handledError.statusCode ?? 500).send({
+      error: handledError.name,
+      message: handledError.message
     });
   });
 
