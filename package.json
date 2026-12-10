@@ -16,7 +16,8 @@
     "db:up": "docker compose up -d db",
     "db:migrate": "pnpm --filter @itadakimath/db migrate",
     "db:seed": "pnpm --filter @itadakimath/db seed",
-    "start": "pnpm --filter @itadakimath/api start"
+    "start": "pnpm --filter @itadakimath/api start",
+    "seed:demo": "pnpm --filter @itadakimath/api seed:demo"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

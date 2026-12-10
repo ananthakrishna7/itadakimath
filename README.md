@@ -35,6 +35,14 @@ ITM_OPEN_REGISTRATION=true pnpm dev          # API on :4000 (migrates + seeds on
 Open http://localhost:5173, create an account (the first one becomes admin), set your targets, then
 **Receipts → Add a receipt → Use a sample receipt** to see the whole loop.
 
+Demo data: `pnpm seed:demo` creates **demo@itadakimath.test / itadakimath-demo**, a solo office worker
+in Tokyo with two weeks of receipts, cooking, konbini lunches, satiety ratings, food waste and a budget.
+Re-running resets that account only.
+
+To open it from a phone on the same network, run the web dev server on all interfaces
+(`pnpm --filter @itadakimath/web dev -- --host 0.0.0.0`) and browse to `http://<your-computer's-LAN-IP>:5173`.
+This is a development server: only do this on a network you trust.
+
 Production-style single process (API serves the built web app on :4000):
 
 ```bash
