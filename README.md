@@ -48,8 +48,7 @@ diagnose or treat any condition.
   redistribute Itadakimath. If you run a modified version as a network service, you must make your
   modified source available to its users.
 - **Docs:** [CC BY 4.0](docs/LICENSE.md).
-- **Name:** "Itadakimath™" is a trademark and is not licensed for use by forks or third-party hosted services.
-- **Editions:** Itadakimath is designed to be fully self-hostable. A managed edition (Itadakimath Cloud)
-  is planned; it runs the same code with hosting, backups and bundled AI handled for you.
+- **Name:** the Itadakimath name and logo are not covered by the licence; forks should use their own name.
+- **Use:** Itadakimath is built for self-hosting and personal or household use. There is no hosted service.
 
 Versions published before the license change remain available under the MIT license.
