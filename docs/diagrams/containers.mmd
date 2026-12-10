@@ -1,0 +1,42 @@
+flowchart TB
+    subgraph Clients
+        web["apps/web<br/>React + Vite SPA"]
+        mobile["apps/mobile<br/>Expo / React Native<br/>+ Swift/Kotlin modules"]
+        site["apps/site<br/>Astro product website"]
+    end
+
+    subgraph Server["apps/api (modular monolith, Hono on Node)"]
+        http["HTTP layer<br/>Zod-validated routes, OpenAPI, auth"]
+        subgraph Modules
+            m_id["identity & profile"]
+            m_food["food & recipes"]
+            m_jrn["journal & health"]
+            m_inv["inventory & receipts"]
+            m_plan["planning & cooking"]
+            m_bud["budget & reports"]
+            m_ai["AI orchestrator<br/>tools, validation, audit"]
+            m_mem["food memory"]
+            m_int["integrations"]
+            m_mkt["market packs"]
+        end
+        worker["job workers (pg-boss)<br/>OCR, parsing, embeddings, sync, reports"]
+    end
+
+    subgraph Data
+        pg[("PostgreSQL<br/>+ pgvector, pg_trgm, pg_bigm")]
+        obj[("Object storage<br/>S3-compatible / local disk")]
+    end
+
+    llm["LLM provider (BYOK / Ollama)"]
+    ocr["OCR / vision engine"]
+
+    web --> http
+    mobile --> http
+    http --> Modules
+    Modules --> pg
+    worker --> pg
+    m_inv --> obj
+    m_ai --> llm
+    worker --> ocr
+    worker --> llm
+    Modules -.->|"enqueue jobs"| worker

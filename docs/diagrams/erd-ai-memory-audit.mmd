@@ -1,0 +1,72 @@
+erDiagram
+    users ||--o{ conversations : starts
+    conversations ||--o{ conversation_messages : contains
+    users ||--o{ ai_runs : "triggers"
+    ai_runs ||--o{ conversation_messages : "produced"
+    users ||--o{ food_memories : "has"
+    ai_runs ||--o{ food_memories : "extracted"
+    food_memories ||--o| embeddings : "embedded as"
+    recipes ||--o| embeddings : "embedded as"
+    food_items ||--o| embeddings : "embedded as"
+
+    conversations {
+        uuid id PK
+        uuid user_id FK
+        text channel "web, mobile, line"
+        text locale
+        timestamptz started_at
+    }
+    conversation_messages {
+        uuid id PK
+        uuid conversation_id FK
+        text role "user, assistant, tool"
+        text content
+        uuid ai_run_id FK "nullable"
+        timestamptz created_at
+    }
+    ai_runs {
+        uuid id PK
+        uuid user_id FK "nullable for system jobs"
+        text purpose "parse_receipt, parse_food_log, parse_recipe, plan_meals, chat, extract_memory, onboarding"
+        text provider "openai_compatible, anthropic, ollama"
+        text model
+        text prompt_version
+        text input_digest "hash; raw input not stored by default"
+        jsonb tool_calls "names + arguments"
+        jsonb output
+        text validation_status "passed, corrected, rejected"
+        text_array safety_flags
+        int tokens_in
+        int tokens_out
+        int latency_ms
+        timestamptz created_at
+    }
+    food_memories {
+        uuid id PK
+        uuid user_id FK
+        text kind "like, dislike, satiety_good, satiety_poor, discomfort, habit, craving"
+        text statement "e.g. onigiri + miso soup keeps me full until 3pm"
+        text locale
+        uuid ingredient_id FK "nullable"
+        uuid food_item_id FK "nullable"
+        uuid recipe_id FK "nullable"
+        numeric confidence
+        text status "candidate, confirmed, rejected, expired, deleted"
+        text source_type "chat, journal, onboarding, satiety_pattern"
+        uuid source_id
+        uuid ai_run_id FK
+        timestamptz confirmed_at
+        timestamptz expires_at
+    }
+    embeddings {
+        uuid id PK
+        uuid user_id FK "null for shared reference data"
+        text subject_type "food_memory, recipe, food_item"
+        uuid subject_id
+        text model
+        vector embedding "pgvector, HNSW index"
+        timestamptz created_at
+    }
+    users { uuid id PK }
+    recipes { uuid id PK }
+    food_items { uuid id PK }

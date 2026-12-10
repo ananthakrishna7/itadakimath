@@ -1,0 +1,78 @@
+erDiagram
+    markets ||--o{ nutrition_sources : bundles
+    markets ||--o{ food_items : bundles
+    markets ||--o{ unit_conversions : bundles
+    markets ||--o{ expiry_defaults : bundles
+    users ||--o{ integration_connections : connects
+    integration_connections ||--o{ integration_sync_runs : runs
+    integration_connections ||--o{ external_refs : maps
+    users ||--o{ data_requests : files
+    users ||--o{ reports : receives
+
+    markets {
+        text code PK "JP, GLOBAL, IN"
+        text name
+        text currency "JPY, USD, INR"
+        text default_locale
+        text units_system "metric + local units"
+        text receipt_parser "jp_receipt_v1"
+        text pack_version
+        bool enabled
+    }
+    integration_connections {
+        uuid id PK
+        uuid user_id FK
+        text provider "grocy, mealie, tandoor, kitchenowl, line"
+        text base_url
+        text credentials_ciphertext "encrypted at rest"
+        text status "active, error, revoked"
+        jsonb settings "direction, mappings"
+        timestamptz last_synced_at
+    }
+    integration_sync_runs {
+        uuid id PK
+        uuid connection_id FK
+        text direction "import, export, two_way"
+        text status "running, succeeded, partial, failed"
+        jsonb stats
+        text error
+        timestamptz started_at
+        timestamptz finished_at
+    }
+    external_refs {
+        uuid id PK
+        uuid connection_id FK
+        text local_type "inventory_item, recipe, ingredient"
+        uuid local_id
+        text external_id UK "with connection_id + local_type"
+        timestamptz external_updated_at
+    }
+    data_requests {
+        uuid id PK
+        uuid user_id FK
+        text request_type "export, deletion"
+        text status "requested, processing, ready, completed, cancelled"
+        timestamptz requested_at
+        timestamptz execute_after "deletion grace period"
+        text artifact_object_key
+    }
+    reports {
+        uuid id PK
+        uuid user_id FK
+        text report_type "weekly, monthly"
+        date period_start
+        date period_end
+        jsonb payload
+    }
+    expiry_defaults {
+        uuid id PK
+        text market_code FK
+        text category "tofu, natto, leafy_greens"
+        text storage_location "pantry, fridge, freezer"
+        int shelf_life_days
+        int after_opening_days
+    }
+    users { uuid id PK }
+    nutrition_sources { uuid id PK }
+    food_items { uuid id PK }
+    unit_conversions { uuid id PK }

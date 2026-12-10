@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    participant Q as Job queue
+    participant W as Worker (integrations)
+    participant G as Grocy REST API
+    participant DB as Postgres
+
+    Q->>W: integration.sync (connection_id, every 15 min or webhook)
+    W->>DB: load connection (decrypt API key), last_synced_at
+    W->>G: GET /api/stock (GROCY-API-KEY)
+    G-->>W: products + amounts + best_before
+    W->>DB: external_refs lookup (connection, product id)
+    loop each product
+        alt new in Grocy
+            W->>DB: create inventory_item + external_ref + event (synced)
+        else changed in Grocy since last sync
+            W->>DB: event (synced, delta), update expiry
+        end
+    end
+    W->>DB: local events since last sync (consumed, purchased) for mapped items
+    loop each local change
+        W->>G: POST /api/stock/products/{id}/consume or /add
+    end
+    W->>DB: integration_sync_run (stats), last_synced_at = now
+    Note over W,G: Conflict rule: quantities converge via deltas, not overwrites. Expiry: latest edit wins

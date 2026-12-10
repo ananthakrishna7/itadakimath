@@ -1,202 +1,93 @@
-# NutriPilot Domain Model
+# Domain model
 
-## Core Entities
+The conceptual model behind [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Entity names here map one-to-one
+to tables (in `snake_case`, plural).
 
-### User
-Represents a person using the system.
+## Bounded contexts
 
-Fields:
-- id
-- name
-- email
-- phone
-- preferred_locale
-- preferred_voice_locale
-- timezone
-- created_at
+| Context | Entities |
+|---|---|
+| Identity & access | User, AuthIdentity, Session, Device, Consent |
+| Profile | UserProfile, BodyMeasurement, HealthGoal, NutritionTarget, DietaryRestriction, FoodPreference |
+| Market & reference food | Market, NutritionSource, Ingredient, IngredientAlias, UnitConversion, FoodItem, NutritionFact, ExpiryDefault |
+| Recipes | Recipe, RecipeIngredient, RecipeFavorite |
+| Receipts & pantry | Receipt, ReceiptLine, InventoryItem, InventoryEvent |
+| Journal & health | JournalEntry, JournalItem, SatietyLog, SymptomLog, HealthState |
+| Planning & cooking | MealPlan, MealPlanItem, CookSession, ShoppingListItem |
+| Budget & reports | Budget, BudgetAllocation, Expense, Report |
+| AI & memory | AiRun, Conversation, ConversationMessage, FoodMemory, Embedding |
+| Integrations & data rights | IntegrationConnection, IntegrationSyncRun, ExternalRef, DataRequest |
 
-### UserProfile
-Stores demographic and physical profile data.
+## Core entities
 
-Fields:
-- user_id
-- age
-- gender
-- height_cm
-- weight_kg
-- bmi
-- activity_level
-- occupation_type
-- region
-- ethnicity
+**User**: a person with a **locale** (language) and a **market** (where they buy food). These are independent.
 
-### HealthGoal
-Stores user objectives.
+**Market**: a country or region's food context, delivered as a [market pack](MARKETS.md): currency,
+units, nutrition sources, food items, receipt rules, expiry defaults.
 
-Examples:
-- weight_loss
-- weight_gain
-- maintenance
-- muscle_gain
-- general_wellness
+**Ingredient**: a raw food concept with a canonical English key. It has many **IngredientAliases**
+across locales (なす, brinjal, kathirikai), including personal aliases learned from a user's corrections.
 
-### DietaryRestriction
-Examples:
-- vegetarian
-- vegan
-- jain
-- gluten_free
-- lactose_intolerant
-- diabetic_friendly
-- allergy_based
+**FoodItem**: a concrete packaged, convenience or restaurant product sold in a market (a specific
+onigiri or bento), optionally with a barcode. Products are retired, never deleted.
 
-### FoodPreference
-Stores likes, dislikes, cuisine preferences, satiety feedback, and comfort foods.
+**NutritionFact**: nutrition for an Ingredient, FoodItem or Recipe, with a basis (per 100 g or per
+serving), a **source** and a **confidence**. AI estimates are a source like any other (`AI_ESTIMATE`).
 
-### Ingredient
-Represents a raw ingredient.
+**Recipe**: owned by a user or shared (seed/pack). Its nutrition is computed from
+RecipeIngredients; AI only fills gaps.
 
-Fields:
-- name
-- localized_names
-- category
-- default_unit
-- nutrition_reference_id
+**Receipt → ReceiptLine**: a purchase record. Confirming it creates **InventoryEvents** (purchased)
+and one **Expense**.
 
-### Recipe
-Represents built-in or user-created recipes.
+**InventoryItem**: something in the user's pantry, fridge or freezer. Its quantity is a
+projection of its **InventoryEvents** (purchased, consumed, cooked, adjusted, discarded, expired, synced).
 
-Fields:
-- title
-- cuisine
-- region
-- language
-- source_type
-- preparation_time
-- difficulty
-- servings
+**JournalEntry → JournalItem**: what was eaten, when, where and at what cost. An item may reference
+a Recipe, FoodItem or InventoryItem. **SatietyLog** (one per entry) and **SymptomLogs** capture how it felt.
 
-### RecipeIngredient
-Links recipes to ingredients with quantities.
+**HealthState**: temporary context (cold, stress, menstrual phase, exam week…). It requires consent
+and only adjusts recommendations.
 
-### NutritionProfile
-Stores calculated nutrition for recipes, meals, and ingredients.
+**MealPlan → MealPlanItem**: a plan over a date range. Each item is cook, leftover, konbini or eat-out,
+and is eventually *eaten*, *skipped* or *replaced*.
 
-Fields:
-- calories
-- protein_g
-- carbs_g
-- fat_g
-- fiber_g
-- sodium_mg
-- iron_mg
-- calcium_mg
-- vitamin_c_mg
+**CookSession**: cooking a recipe. It consumes inventory, creates leftovers, and can fill the journal, atomically.
 
-### MealPlan
-Represents a planned schedule of meals.
+**Budget → BudgetAllocation, Expense**: monthly money by category.
 
-Fields:
-- user_id
-- start_date
-- end_date
-- budget_target
-- health_goal_id
+**FoodMemory**: a learned fact about the user ("miso soup + onigiri keeps me full until 3 pm"). It
+starts as a *candidate* and is used only once *confirmed*.
 
-### MealPlanItem
-Represents breakfast, lunch, dinner, or snack entries.
+**AiRun**: the audit record of one AI operation: model, prompt version, tool calls, validation outcome.
 
-### FoodJournalEntry
-Stores user meal logs.
+**IntegrationConnection**: a link to a user's external tool (Grocy, Mealie…), with **ExternalRefs**
+mapping local IDs to external IDs.
 
-Fields:
-- user_id
-- timestamp
-- input_type
-- raw_text
-- image_url
-- detected_foods
-- estimated_nutrition
+**DataRequest**: an export or a deletion, with a grace period.
 
-### SymptomLog
-Tracks symptoms such as acidity, bloating, headache, fatigue, cramps, cold, fever, nausea, or digestive discomfort.
+## Relationships (summary)
 
-### SatietyLog
-Tracks hunger/fullness patterns.
+- User 1–1 UserProfile; User 1–N everything user-owned (cascade delete).
+- Market 1–N FoodItem, NutritionSource, UnitConversion, ExpiryDefault; User N–1 Market.
+- Ingredient 1–N IngredientAlias, NutritionFact; FoodItem 1–N NutritionFact.
+- Recipe 1–N RecipeIngredient (→ Ingredient or FoodItem); Recipe 1–N NutritionFact.
+- Receipt 1–N ReceiptLine; ReceiptLine 0–1 InventoryItem; Receipt 0–1 Expense.
+- InventoryItem 1–N InventoryEvent; InventoryEvent → source (ReceiptLine, JournalItem, CookSession, manual, integration).
+- JournalEntry 1–N JournalItem; JournalEntry 0–1 SatietyLog; JournalEntry 0–N SymptomLog.
+- MealPlan 1–N MealPlanItem; MealPlanItem 0–1 JournalEntry; MealPlanItem 0–1 replaced_by MealPlanItem.
+- CookSession → Recipe; CookSession 1–N InventoryEvent.
+- Budget 1–N BudgetAllocation; Expense 0–1 Receipt, 0–1 JournalEntry.
+- AiRun 1–N JournalEntry / Receipt / MealPlan / FoodMemory / ConversationMessage (produced by).
+- FoodMemory 0–1 Embedding; Recipe and FoodItem 0–1 Embedding.
+- IntegrationConnection 1–N IntegrationSyncRun, ExternalRef.
 
-Fields:
-- meal_id
-- fullness_score
-- hunger_after_hours
-- energy_score
+## Invariants
 
-### HealthState
-Temporary context such as normal, cold, recovery, stress, menstrual_support, travel, exam_week, or overtime.
-
-### InventoryItem
-Tracks pantry and household stock.
-
-Fields:
-- user_id
-- ingredient_id
-- quantity
-- unit
-- storage_location
-- expiry_date
-- reorder_threshold
-
-### GroceryNeed
-Represents predicted required purchases.
-
-### Vendor
-Represents grocery or restaurant vendors.
-
-Examples:
-- Amazon
-- Flipkart
-- Swiggy Instamart
-- Blinkit
-- Zepto
-- Zomato
-- Local store
-
-### VendorProduct
-Vendor-specific product listings.
-
-### PriceSnapshot
-Historical price observations.
-
-### CartRecommendation
-Optimized purchase plan.
-
-### Budget
-Monthly budget rules.
-
-Fields:
-- user_id
-- month
-- total_food_budget
-- grocery_budget
-- restaurant_budget
-
-### Expense
-Tracks grocery and eating-out spending.
-
-### Report
-Generated daily, weekly, or monthly analytics.
-
-## Important Relationships
-
-- User has one UserProfile.
-- User has many HealthGoals.
-- User has many FoodPreferences.
-- User has many FoodJournalEntries.
-- User has many InventoryItems.
-- Recipe has many RecipeIngredients.
-- Recipe has one or more NutritionProfiles.
-- MealPlan has many MealPlanItems.
-- MealPlanItems may reference Recipes or restaurant meals.
-- InventoryItems map to Ingredients.
-- GroceryNeeds are generated from MealPlans and InventoryItems.
-- CartRecommendations are generated from GroceryNeeds, Vendors, and PriceSnapshots.
-- Reports summarize Journal, Expense, Inventory, and MealPlan data.
+1. Allergies in DietaryRestriction are hard constraints for planning, suggestions and substitutions.
+2. `inventory_items.quantity` equals the sum of its events' deltas, unit-normalised.
+3. At most one **active** MealPlan per user.
+4. A confirmed Receipt has exactly one Expense, and its food lines either have an InventoryEvent or are explicitly excluded.
+5. Only confirmed FoodMemories are retrieved; deleting a memory deletes its Embedding.
+6. HealthState and FoodMemory processing require the matching Consent.
+7. AI outputs never write numbers that deterministic code can compute; those are recomputed.

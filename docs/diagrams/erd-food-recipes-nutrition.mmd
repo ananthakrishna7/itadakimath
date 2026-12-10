@@ -1,0 +1,114 @@
+erDiagram
+    markets ||--o{ food_items : sells
+    markets ||--o{ nutrition_sources : "provides data"
+    ingredients ||--o{ ingredient_aliases : "known as"
+    ingredients ||--o{ unit_conversions : "converts with"
+    nutrition_sources ||--o{ nutrition_facts : "is source of"
+    nutrition_sources ||--o{ food_items : "is source of"
+    ingredients ||--o{ nutrition_facts : "described by"
+    food_items ||--o{ nutrition_facts : "described by"
+    recipes ||--o{ nutrition_facts : "described by"
+    recipes ||--o{ recipe_ingredients : contains
+    ingredients ||--o{ recipe_ingredients : "used in"
+    food_items ||--o{ recipe_ingredients : "used in"
+    users ||--o{ recipes : owns
+    users ||--o{ recipe_favorites : saves
+    recipes ||--o{ recipe_favorites : "saved as"
+
+    ingredients {
+        uuid id PK
+        text canonical_name UK
+        text category
+        text default_unit "g, ml, piece"
+        numeric density_g_per_ml
+    }
+    ingredient_aliases {
+        uuid id PK
+        uuid ingredient_id FK
+        text locale "ja, en, ta, hi"
+        text alias "e.g. nasu, brinjal, kathirikai"
+        text alias_normalized "kana-folded, lowercased"
+        uuid user_id FK "nullable: personal alias"
+        text source "seed, user, ai"
+    }
+    unit_conversions {
+        uuid id PK
+        uuid ingredient_id FK "nullable: generic"
+        text from_unit "go, tbsp, cup"
+        text to_unit
+        numeric factor
+        text market_code FK "nullable"
+    }
+    food_items {
+        uuid id PK
+        text market_code FK
+        text name
+        text brand "chain or maker"
+        text gtin UK "barcode, nullable"
+        numeric serving_size_g
+        text serving_desc
+        text category "konbini, restaurant, packaged"
+        uuid source_id FK
+        bool active "products turn over"
+    }
+    nutrition_sources {
+        uuid id PK
+        text code UK "MEXT_2020, IFCT_2017, OFF, USER, AI_ESTIMATE"
+        text market_code FK
+        text version
+        text license
+    }
+    nutrition_facts {
+        uuid id PK
+        text subject_type "ingredient, food_item, recipe"
+        uuid subject_id
+        text basis "per_100g, per_serving"
+        numeric calories_kcal
+        numeric protein_g
+        numeric carbs_g
+        numeric fat_g
+        numeric fiber_g
+        numeric salt_equiv_g
+        jsonb micros "iron, calcium, vitamin C"
+        uuid source_id FK
+        numeric confidence "0 to 1"
+    }
+    recipes {
+        uuid id PK
+        uuid owner_user_id FK "null = shared/seed"
+        text title
+        text locale
+        text cuisine
+        text region
+        text source_type "user, seed, import, ai_parsed"
+        text source_url
+        numeric servings
+        int prep_minutes
+        int cook_minutes
+        text difficulty
+        jsonb steps
+        text visibility "private, public"
+    }
+    recipe_ingredients {
+        uuid id PK
+        uuid recipe_id FK
+        uuid ingredient_id FK "nullable"
+        uuid food_item_id FK "nullable"
+        text raw_text "as written by user"
+        numeric quantity
+        text unit
+        numeric quantity_g "normalized"
+        bool optional
+        int position
+    }
+    recipe_favorites {
+        uuid user_id PK, FK
+        uuid recipe_id PK, FK
+        timestamptz created_at
+    }
+    users {
+        uuid id PK
+    }
+    markets {
+        text code PK
+    }

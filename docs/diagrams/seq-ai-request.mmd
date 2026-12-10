@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as API route
+    participant O as AI orchestrator
+    participant R as Retrieval (pgvector + SQL)
+    participant L as LLM provider (BYOK / Ollama / Cloud)
+    participant T as Tool executor (whitelist)
+    participant V as Validator + safety
+    participant DB as Postgres
+
+    U->>API: "What can I eat tonight under 600 yen?"
+    API->>API: auth, consent check (ai_processing)
+    API->>O: run(purpose = chat, user, locale)
+    O->>R: confirmed food_memories, active health_state, targets
+    R-->>O: context snippets
+    O->>L: system prompt + context + tool schemas
+    L-->>O: tool_call get_inventory
+    O->>T: get_inventory(user)
+    T->>DB: SELECT (scoped to user_id)
+    DB-->>T: items
+    T-->>O: result
+    O->>L: tool result
+    L-->>O: tool_call get_budget_status, search_recipes
+    O->>T: execute (read-only tools never write)
+    T-->>O: results
+    O->>L: tool results
+    L-->>O: draft answer + structured suggestion
+    O->>V: validate
+    V->>V: allergens vs restrictions, numbers recomputed deterministically, medical-claim filter
+    V-->>O: passed / corrected / rejected
+    O->>DB: insert ai_run (model, tools, flags, digest)
+    O-->>API: answer + suggestion (confidence, sources)
+    API-->>U: localized reply (EN / JA)

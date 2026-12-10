@@ -1,0 +1,102 @@
+erDiagram
+    users ||--o{ inventory_items : stocks
+    inventory_items ||--o{ inventory_events : "changed by"
+    ingredients ||--o{ inventory_items : "is a"
+    food_items ||--o{ inventory_items : "is a"
+    users ||--o{ receipts : uploads
+    receipts ||--o{ receipt_lines : contains
+    receipt_lines |o--o| inventory_items : "stocks"
+    receipt_lines ||--o{ inventory_events : "causes"
+    receipts ||--o| expenses : "creates"
+    users ||--o{ expenses : spends
+    users ||--o{ budgets : sets
+    budgets ||--o{ budget_allocations : "split into"
+    ai_runs ||--o{ receipts : "parsed by"
+
+    inventory_items {
+        uuid id PK
+        uuid user_id FK
+        uuid ingredient_id FK "nullable"
+        uuid food_item_id FK "nullable"
+        text display_name
+        numeric quantity "projection of events"
+        text unit
+        text storage_location "pantry, fridge, freezer, other"
+        date expires_on
+        date opened_on
+        numeric reorder_threshold
+        text status "in_stock, low, depleted, expired, discarded"
+    }
+    inventory_events {
+        uuid id PK
+        uuid user_id FK
+        uuid inventory_item_id FK
+        text event_type "purchased, consumed, cooked, adjusted, discarded, expired, synced"
+        numeric quantity_delta
+        text unit
+        timestamptz occurred_at
+        text source_type "receipt_line, journal_item, cook_session, manual, integration"
+        uuid source_id
+    }
+    receipts {
+        uuid id PK
+        uuid user_id FK
+        text market_code FK
+        text store_name
+        text store_chain
+        timestamptz purchased_at
+        text currency
+        numeric total_amount
+        numeric tax_amount
+        text image_object_key
+        timestamptz image_retain_until
+        text status "uploaded, processing, needs_review, confirmed, failed, discarded"
+        uuid ai_run_id FK
+    }
+    receipt_lines {
+        uuid id PK
+        uuid receipt_id FK
+        int position
+        text raw_text
+        text parsed_name
+        numeric quantity
+        text unit
+        numeric unit_price
+        numeric discount
+        numeric line_total
+        text category "food, drink, non_food"
+        uuid ingredient_id FK "nullable"
+        uuid food_item_id FK "nullable"
+        numeric match_confidence
+        bool add_to_inventory
+        uuid inventory_item_id FK "nullable"
+    }
+    expenses {
+        uuid id PK
+        uuid user_id FK
+        text category "grocery, eating_out, convenience, delivery, other"
+        text vendor_name
+        numeric amount
+        text currency
+        timestamptz spent_at
+        uuid receipt_id FK "nullable"
+        uuid journal_entry_id FK "nullable"
+        text source "receipt, manual, integration"
+    }
+    budgets {
+        uuid id PK
+        uuid user_id FK
+        date month UK "with user_id"
+        text currency
+        numeric total_amount
+    }
+    budget_allocations {
+        uuid id PK
+        uuid budget_id FK
+        text category "same enum as expenses.category"
+        numeric amount
+    }
+    users { uuid id PK }
+    ingredients { uuid id PK }
+    food_items { uuid id PK }
+    ai_runs { uuid id PK }

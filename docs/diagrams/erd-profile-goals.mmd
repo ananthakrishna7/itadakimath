@@ -1,0 +1,72 @@
+erDiagram
+    users ||--|| user_profiles : has
+    users ||--o{ body_measurements : records
+    users ||--o{ health_goals : sets
+    users ||--o{ nutrition_targets : "computed for"
+    users ||--o{ dietary_restrictions : declares
+    users ||--o{ food_preferences : has
+
+    users {
+        uuid id PK
+        text locale
+        text market_code FK
+    }
+    user_profiles {
+        uuid user_id PK, FK
+        date birth_date
+        text sex_for_calc "female, male, unspecified"
+        numeric height_cm
+        numeric weight_kg "latest, mirrors body_measurements"
+        text activity_level
+        text occupation_type
+        int household_size
+        text cooking_skill
+        jsonb kitchen_equipment
+    }
+    body_measurements {
+        uuid id PK
+        uuid user_id FK
+        timestamptz measured_at
+        numeric weight_kg
+        numeric body_fat_pct
+        text source "manual, healthkit, health_connect"
+    }
+    health_goals {
+        uuid id PK
+        uuid user_id FK
+        text goal_type "lose, maintain, gain, muscle, wellness"
+        numeric target_weight_kg
+        date target_date
+        int priority
+        bool active
+    }
+    nutrition_targets {
+        uuid id PK
+        uuid user_id FK
+        date effective_from
+        numeric calories_kcal
+        numeric protein_g
+        numeric carbs_g
+        numeric fat_g
+        numeric fiber_g
+        numeric salt_equiv_g
+        text method "mifflin_st_jeor, override"
+        jsonb inputs "snapshot of profile inputs"
+    }
+    dietary_restrictions {
+        uuid id PK
+        uuid user_id FK
+        text restriction_type "allergy, intolerance, religious, lifestyle"
+        uuid ingredient_id FK "nullable"
+        text label "e.g. vegetarian, buckwheat"
+        text severity
+    }
+    food_preferences {
+        uuid id PK
+        uuid user_id FK
+        text subject_type "ingredient, food_item, recipe, cuisine"
+        uuid subject_id "nullable"
+        text subject_text
+        text preference "love, like, dislike, avoid"
+        text source "user, food_memory"
+    }

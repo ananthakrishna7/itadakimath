@@ -1,0 +1,19 @@
+stateDiagram-v2
+    [*] --> in_stock: purchased (receipt line, manual, sync)
+    in_stock --> in_stock: consumed / cooked / adjusted (qty > threshold)
+    in_stock --> low: quantity <= reorder_threshold
+    low --> in_stock: purchased again
+    low --> depleted: quantity reaches 0
+    in_stock --> depleted: fully consumed
+    in_stock --> expired: expires_on passed (daily job)
+    low --> expired: expires_on passed
+    expired --> discarded: user confirms thrown away
+    expired --> in_stock: user extends / still good
+    in_stock --> discarded: user discards
+    depleted --> in_stock: purchased again (same item reused)
+    depleted --> [*]: archived after 30 days
+    discarded --> [*]
+    note right of expired
+        Waste is recorded as an inventory_event
+        (event_type = discarded) for food-waste reports
+    end note

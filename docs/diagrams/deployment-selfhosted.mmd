@@ -1,0 +1,21 @@
+flowchart TB
+    subgraph Host["Self-hosted machine (docker compose)"]
+        proxy["reverse proxy<br/>Caddy / Traefik, TLS"]
+        api["nutripilot-api<br/>HTTP + web static files"]
+        worker["nutripilot-worker<br/>same image, worker mode"]
+        pg[("postgres<br/>pgvector image")]
+        vol[("volume: uploads<br/>receipt + food photos")]
+        ollama["ollama (optional)<br/>local LLM + vision"]
+    end
+
+    phone["Mobile app<br/>custom server URL"] -->|HTTPS| proxy
+    browser["Browser"] -->|HTTPS| proxy
+    proxy --> api
+    api --> pg
+    worker --> pg
+    api --> vol
+    worker --> vol
+    worker -.-> ollama
+    worker -.->|"or BYOK"| cloudllm["Cloud LLM API"]
+    api -.->|"content-free wake-ups"| relay["Push relay<br/>APNs / FCM"]
+    relay -.-> phone

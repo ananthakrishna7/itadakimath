@@ -1,0 +1,20 @@
+stateDiagram-v2
+    [*] --> draft: generate (rules / AI) or create manually
+    draft --> draft: swap item, regenerate day
+    draft --> active: user accepts (previous active plan -> archived)
+    draft --> discarded: user discards
+    active --> completed: end_date passed
+    active --> archived: new plan accepted early
+    completed --> archived: after report generated
+    archived --> [*]
+    discarded --> [*]
+
+    state active {
+        [*] --> planned
+        planned --> eaten: journal entry linked
+        planned --> skipped
+        planned --> replaced: swapped for another item
+        eaten --> [*]
+        skipped --> [*]
+        replaced --> [*]
+    }

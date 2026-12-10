@@ -1,0 +1,17 @@
+flowchart LR
+    buy["Buy<br/>receipt scan, order import, manual"]
+    stock["Stock<br/>pantry auto-filled, expiry tracked"]
+    plan["Plan<br/>meals from pantry, targets, daily budget"]
+    eat["Eat & log<br/>from plan, pantry, text, voice, photo"]
+    reflect["Reflect<br/>satiety, symptoms, spend, reports"]
+    learn["Food memory<br/>confirmed preferences and patterns"]
+
+    buy -->|"inventory events + expense"| stock
+    stock --> plan
+    plan -->|"shopping list for gaps"| buy
+    plan --> eat
+    eat -->|"consumption events"| stock
+    eat --> reflect
+    reflect --> learn
+    learn --> plan
+    buy -->|"budget"| reflect

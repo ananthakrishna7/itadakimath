@@ -1,92 +1,53 @@
-# MVP Scope
+# MVP scope
 
-## MVP Objective
-Validate whether users find value in a personalized nutrition, recipe, inventory, and budgeting assistant before building full procurement automation.
+The MVP is staged. **P0 (self-hosted preview)** is the first release; **P2 (Cloud, Japan)** is the
+first managed release. Full scope per phase is in [ROADMAP.md](ROADMAP.md), and requirements are in
+[PRD.md](PRD.md) §7.
 
-## MVP In Scope
+## What the MVP must prove
 
-### 1. User Onboarding
-- Basic account creation
-- Height, weight, age, gender
-- Dietary restrictions
-- Health goals
-- Activity level
-- Preferred language
-- Cuisine preferences
+1. The food loop works: receipt → pantry → plan → log → budget, with little effort.
+2. Receipt extraction is accurate enough on real Japanese receipts (≥ 90% of line items).
+3. People log at least 4 days per week, because logging from the plan or pantry is fast.
+4. Plans are trusted: zero allergen violations, and realistic costs and portions for single-person households.
 
-### 2. Nutrition Calculations
-- BMI
-- BMR
-- TDEE
-- Daily calorie target
-- Basic macro targets
+## P0 in scope
 
-### 3. Recipe Management
-- Add custom recipe
-- Add ingredients and quantities
-- Estimate nutrition per serving
-- Mark cuisine and region
-- Save favorites
+- Self-hosted deploy (docker compose), single-user and multi-user instances, OIDC.
+- Profile, deterministic targets, goals, restrictions, preferences, conversational onboarding.
+- Japan + Global market packs; EN/JA UI; Japanese-aware food search.
+- Recipes with computed nutrition, AI parse and gap-filling, confidence labels.
+- Receipt upload, review and confirm, written to pantry events + expense in one step.
+- Pantry with storage locations, expiry, low stock, waste.
+- Rules-based planner (cook, leftover, konbini, eat-out), daily budget, shopping list, cook flow.
+- Text journal from plan, pantry or free text; place and cost; satiety rating.
+- Monthly budget with categories; weekly report.
+- BYOK AI (OpenAI-compatible, Anthropic, Ollama) with tool whitelist, validation, audit, spend caps.
+- Grocy sync, Mealie import.
+- Export, deletion, consents, no telemetry by default.
 
-### 4. Food Journal
-- Text-based meal logging
-- Voice note placeholder architecture
-- Hunger score
-- Fullness score
-- Energy score
-- Symptom notes
+## Out of scope for the MVP
 
-### 5. Inventory Tracking
-- Add pantry items manually
-- Track quantity and unit
-- Track expiry date
-- Reduce inventory when recipe is cooked
+- Automated ordering or payments (any purchase needs explicit approval, and cart hand-off is later).
+- Medical diagnosis or disease-specific diets.
+- Wearables, HealthKit / Health Connect (later).
+- Households and family sharing (later).
+- Restaurant reservations and ordering.
+- Desktop apps.
+- Real-time vendor price scraping.
 
-### 6. Meal Planning
-- Generate simple weekly meal plan
-- Consider user goals, preferences, budget, and inventory
-- Allow user to replace meals
+## Build order (P0)
 
-### 7. Budget Tracking
-- Monthly food budget
-- Grocery spend
-- Eating-out spend
-- Remaining budget
-
-### 8. Basic Reports
-- Weekly calorie and protein summary
-- Budget utilization
-- Most repeated foods
-- Hunger/fullness observations
-
-## MVP Out of Scope
-
-- Fully automated grocery ordering
-- Payment integration
-- Real-time vendor price scraping
-- Restaurant ordering
-- Medical diagnosis
-- Wearable integration
-- IoT fridge integration
-- Advanced family account support
-
-## MVP Success Metrics
-
-- Users log food at least 4 days per week.
-- Users add at least 5 custom recipes.
-- Users use at least 1 generated meal plan.
-- Users report that recommendations feel more local and realistic than generic diet apps.
-- Users can identify monthly food spending patterns.
-
-## Recommended MVP Build Order
-
-1. Backend foundation
-2. User profile and nutrition calculation
-3. Recipe model and nutrition estimation
-4. Food journal
-5. Inventory model
-6. Meal planner
-7. Budget tracker
-8. Basic reports
-9. Flutter UI
-10. AI assistant integration
+1. Monorepo scaffold, CI, `packages/db` with migrations, `docker compose` (superseding PR #18 — [ADR 0010](adr/0010-supersede-bootstrap-stack.md)).
+2. Identity, profile, `nutrition-core` targets (unit-tested).
+3. Market packs (JP, GLOBAL) loader; ingredient search with JA normalisation.
+4. Recipes + nutrition computation.
+5. Pantry + inventory events.
+6. Receipts pipeline (OCR engine abstraction, JP rules, review UI).
+7. Journal + satiety.
+8. Budget + expenses.
+9. Planner + shopping list + cook flow.
+10. AI orchestrator (providers, tools, validation, audit), then parsing features on top.
+11. Reports, export/deletion.
+12. Grocy and Mealie integrations.
+13. Self-hosting docs, admin settings, release.
