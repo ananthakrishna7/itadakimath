@@ -58,7 +58,7 @@ export interface MarketPack {
   tax lines, discount lines, quantity notation and store-header detection.
 - **Search:** kana/kanji/romaji normalisation (full-width/half-width folding, hiragana↔katakana) and
   `pg_bigm` or `pg_trgm` indexes. See [ADR 0002](adr/0002-postgres-pgvector.md).
-- **Channel:** LINE as a chat and logging channel (P2, Cloud).
+- **Channel:** LINE as a chat and logging channel, using your own LINE Official Account (P2).
 
 ## Global pack (P0)
 

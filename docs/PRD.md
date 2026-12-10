@@ -6,12 +6,12 @@
 | Version | 2.0 (supersedes [v1](archive/PRD_v1.md)) |
 | Owner | Ananthakrishnan Balajee |
 | Last updated | 2026-12-10 |
-| Related | [Roadmap](ROADMAP.md) · [Markets](MARKETS.md) · [Editions](EDITIONS.md) · [Architecture](ARCHITECTURE.md) · [Decisions](adr/README.md) |
+| Related | [Roadmap](ROADMAP.md) · [Markets](MARKETS.md) · [Self-hosting](SELF_HOSTING.md) · [Architecture](ARCHITECTURE.md) · [Decisions](adr/README.md) |
 
 ## 1. Vision
 
 Itadakimath (いただきマス — *itadakimasu*, "let's eat", plus *math*) is an open, self-hostable
-**personal food operating system**. It runs the everyday food
+**personal food operating system** for personal and household use, run on your own server. It runs the everyday food
 loop for you: what you buy becomes what's in your kitchen, which becomes what you plan and eat,
 which keeps you on target and within budget. It does this with as little typing as possible, in
 the language you actually use.
@@ -73,7 +73,7 @@ and missing simple nutrition targets such as protein.
 - G1: A user can go from a photographed receipt to an updated pantry and budget in under 60 seconds.
 - G2: Logging a typical meal takes under 10 seconds when the food came from the plan, the pantry or a receipt.
 - G3: Daily plans respect allergies and restrictions 100% of the time, and budget and targets within a stated tolerance.
-- G4: Every feature works fully on a self-hosted install with bring-your-own AI.
+- G4: Every feature runs on a small home server, with bring-your-own or fully local AI.
 - G5: EN and JA are first-class from day one, and a new locale or market pack needs no code changes in the core.
 
 **Non-goals (for now)**
@@ -82,6 +82,8 @@ and missing simple nutrition targets such as protein.
 - Automated purchasing or payments.
 - Competing on the size of a generic food database or on photo-only calorie counting.
 - Desktop apps. Web plus mobile only.
+- A hosted service, paid tiers or monetisation ([ADR 0012](adr/0012-self-hosted-personal-use.md)).
+- Re-building a general household organiser (calendar, chores); integrate with one instead.
 - Social features, public recipe feeds, or coaching marketplaces.
 
 ## 6. Key user journeys
@@ -105,7 +107,7 @@ and missing simple nutrition targets such as protein.
 
 ## 7. Functional requirements
 
-IDs are stable. **Phase**: P0 = self-hosted preview, P1 = mobile beta, P2 = Cloud Japan MVP,
+IDs are stable. **Phase**: P0 = self-hosted preview, P1 = mobile beta, P2 = v1.0 community release,
 L = later. See [ROADMAP.md](ROADMAP.md).
 
 ### 7.1 Accounts and identity (ACC)
@@ -114,7 +116,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 |---|---|---|
 | FR-ACC-001 | Email + password sign-up and sign-in (argon2id), with session tokens that can be revoked per device | P0 |
 | FR-ACC-002 | OIDC sign-in, so self-hosters can plug in their own identity provider | P0 |
-| FR-ACC-003 | Sign in with Apple and Google | P2 |
+| FR-ACC-003 | Sign in with Apple and Google (via the instance's own OIDC provider configuration) | L |
 | FR-ACC-004 | Single-user mode for self-hosting (first user is admin; registration can be closed) | P0 |
 | FR-ACC-005 | Password reset by email (self-hosted: SMTP optional; admin reset otherwise) | P0 |
 | FR-ACC-006 | Multiple users on one self-hosted instance, each with isolated data | P0 |
@@ -167,7 +169,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 | FR-RCPT-005 | Confirming writes pantry events and an expense in one transaction | P0 |
 | FR-RCPT-006 | Validation: line totals must reconcile with the receipt total, within a tolerance, or the receipt is flagged | P0 |
 | FR-RCPT-007 | Receipt images are kept only for a period the user chooses (default: deleted after confirmation) | P0 |
-| FR-RCPT-008 | OCR engine can be swapped: local OCR, a BYOK vision model, or the hosted pipeline (Cloud) | P0 |
+| FR-RCPT-008 | OCR engine can be swapped: local OCR or a BYOK vision model | P0 |
 | FR-RCPT-009 | Optional auto-confirm for high-confidence receipts | P2 |
 
 ### 7.6 Pantry and inventory (INV)
@@ -249,6 +251,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 | FR-INT-005 | Itadakimath exposes its own MCP server so personal AI assistants can read and write pantry, journal and plans, scoped by user consent | L |
 | FR-INT-006 | Apple HealthKit and Android Health Connect: weight and activity | L |
 | FR-INT-007 | Grocery cart preparation with explicit approval (no automated payment) | L |
+| FR-INT-008 | OpenFamily: push shopping-list gaps and planned meals; read budget categories | P2 |
 
 ### 7.13 Localization (I18N)
 
@@ -274,7 +277,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 | ID | Requirement | Phase |
 |---|---|---|
 | FR-NOTIF-001 | In-app reminders: expiring items, log nudges, satiety follow-up | P0 |
-| FR-NOTIF-002 | Mobile push through a content-free relay; UnifiedPush on Android | P1 |
+| FR-NOTIF-002 | Push without a central service: Web Push (VAPID) for the PWA, UnifiedPush on Android, own APNs/FCM keys for self-built apps | P1 |
 | FR-NOTIF-003 | Quiet hours and per-type opt-out | P1 |
 
 ### 7.16 Self-hosting and operations (OPS)
@@ -298,7 +301,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 | Accessibility | WCAG 2.2 AA on web; platform accessibility APIs on mobile; dynamic type |
 | Portability | Postgres-only state (plus object storage); no vendor-specific services in the core |
 | Scale path | Schema rules (UUIDv7, `user_id` everywhere, reference data separate) keep future sharding by user cheap. See [ADR 0002](adr/0002-postgres-pgvector.md) |
-| Reliability | Self-hosted: single node. Cloud targets are set later ([ADR 0009](adr/0009-hosting.md)) |
+| Reliability | Single node; documented backup/restore; offline-first mobile hides short outages |
 | Observability | Structured JSON logs, request IDs, AI run audit; optional OpenTelemetry export |
 | Licensing | Code AGPL-3.0-or-later, docs CC BY 4.0 ([ADR 0008](adr/0008-license-agpl.md)) |
 
@@ -330,7 +333,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 |---|---|---|
 | Receipt OCR accuracy on dense Japanese receipts | Core loop breaks | Early test set; review screen; personal aliases; swappable engines |
 | Convenience-store product data churns weekly | Stale nutrition | Label/barcode capture, user contributions, versioned packs |
-| AI cost per user | Self-hosters face bills; Cloud margins suffer | Rules-first planning, caching, small models for parsing, spend caps |
+| AI cost per user | Users face API bills | Rules-first planning, caching, small or local models for parsing, spend caps |
 | Scope creep across many domains | Nothing ships | Strict phase scope; every feature must serve the loop |
 | Health-data sensitivity | Trust and legal risk | Consent model, minimisation, deletion, no medical claims |
 | Solo-maintainer bandwidth | Slow progress | Self-hosted first; modular monolith; community packs and locales |
@@ -340,5 +343,5 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 1. Which OCR engine is the default for self-hosting: a local model or a BYOK vision LLM?
 2. How far should convenience-store data be contributed by the community, and how is it moderated?
 3. Will households (shared pantry, separate journals) be needed before P2?
-4. Should the mobile app support several servers (self-hosted and Cloud) at once?
+4. Should the mobile app support several servers at once (e.g. home and a family member's instance)?
 5. What is the minimum viable LINE experience for P2: logging only, or planning too?

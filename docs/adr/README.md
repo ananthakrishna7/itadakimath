@@ -13,6 +13,7 @@ To change a decision, add a new ADR that supersedes the old one; don't rewrite h
 | [0006](0006-market-packs.md) | Market packs, separate from locale | Accepted |
 | [0007](0007-ai-provider-abstraction.md) | Provider-agnostic AI layer, bring your own key | Accepted |
 | [0008](0008-license-agpl.md) | AGPL-3.0-or-later for code, CC BY 4.0 for docs, trademark for the name | Accepted |
-| [0009](0009-hosting.md) | Hosting for Itadakimath Cloud | Deferred |
+| [0009](0009-hosting.md) | Hosting for Itadakimath Cloud | Withdrawn (0012) |
 | [0010](0010-supersede-bootstrap-stack.md) | Supersede the PR #18 bootstrap stack | Accepted |
 | [0011](0011-rename-to-itadakimath.md) | Rename the project to Itadakimath | Accepted |
+| [0012](0012-self-hosted-personal-use.md) | Self-hosted, personal use; no managed edition | Accepted |

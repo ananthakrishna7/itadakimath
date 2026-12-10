@@ -4,7 +4,7 @@ Decisions behind this document are recorded in [ADRs](adr/README.md). Product sc
 
 ## 1. Goals
 
-- **One codebase, two editions:** self-hosted and Cloud run the same containers ([EDITIONS.md](EDITIONS.md)).
+- **Self-hosted, personal use:** everything runs on your own server; there is no hosted service ([SELF_HOSTING.md](SELF_HOSTING.md), [ADR 0012](adr/0012-self-hosted-personal-use.md)).
 - **Small footprint:** a self-hosted install is API + worker + Postgres. No Redis, broker or vector database is required.
 - **Market-aware:** country-specific behaviour is data in [market packs](MARKETS.md).
 - **AI as a constrained layer:** deterministic code owns numbers and constraints, and AI parses, ranks and explains ([AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)).
@@ -24,7 +24,7 @@ Decisions behind this document are recorded in [ADRs](adr/README.md). Product sc
 | worker (same image) | pg-boss | Receipt OCR and parsing, AI parsing, embeddings, integration sync, expiry checks, reports, deletion |
 | `apps/web` | React, Vite, TanStack Query | Full web client |
 | `apps/mobile` | Expo / React Native + Swift/Kotlin modules | iOS and Android clients, offline journal |
-| `apps/site` | Astro | Product website, docs, waitlist |
+| `apps/site` | Astro | Project and documentation site |
 | PostgreSQL | 16+, pgvector, pg_trgm, (pg_bigm) | All state, the job queue and embeddings |
 | Object storage | S3-compatible, or a local volume | Receipt and food photos, export archives |
 
@@ -103,13 +103,13 @@ share a transaction.
 
 ## 8. Cross-cutting concerns
 
-- **AuthN:** opaque session tokens (hashed in the DB) for web (HttpOnly cookie) and mobile (secure storage); OIDC for self-hosters; Apple/Google in Cloud.
+- **AuthN:** opaque session tokens (hashed in the DB) for web (HttpOnly cookie) and mobile (secure storage); OIDC for instances that use an identity provider.
 - **AuthZ:** every repository function takes `userId` and scopes queries. Admin role only for instance settings.
 - **Validation:** Zod at the edge (`packages/contracts`); database constraints as the last line of defence.
 - **Idempotency:** `Idempotency-Key` header on mutating mobile calls; `client_id` on journal entries.
 - **Jobs:** pg-boss queues per job type, with retries, backoff and dead-letter; jobs are idempotent by key.
 - **Files:** uploads go through the API (size and type checked, EXIF stripped) into object storage; signed URLs for reads; retention enforced by a job.
-- **Secrets:** integration credentials and user AI keys are encrypted with an instance key (`ITM_ENCRYPTION_KEY`); Cloud uses KMS.
+- **Secrets:** integration credentials and user AI keys are encrypted with an instance key (`ITM_ENCRYPTION_KEY`).
 - **Observability:** pino JSON logs with request IDs; `/health` and `/health/ready`; optional OpenTelemetry.
 - **i18n:** server returns message keys + params for user-facing errors; clients render them ([MULTILINGUAL_STRATEGY.md](MULTILINGUAL_STRATEGY.md)).
 - **Security CI:** lint, type-check, tests, dependency audit, secret scanning.
@@ -120,6 +120,5 @@ Self-hosted: one compose file with a reverse proxy,
 `itadakimath-api`, `itadakimath-worker` (same image), `postgres` (pgvector image) and, optionally,
 `ollama`. Migrations run on API start behind an advisory lock.
 
-Cloud: same images. The hosting decision is deferred ([ADR 0009](adr/0009-hosting.md)).
 
 ![Self-hosted deployment](diagrams/deployment-selfhosted.png)

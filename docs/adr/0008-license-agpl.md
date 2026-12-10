@@ -4,7 +4,8 @@
 - Date: 2026-12-10
 
 ## Context
-Itadakimath will be fully self-hostable, and a managed edition is planned. A permissive license lets
+Itadakimath is fully self-hostable. (A managed edition was planned at the time; it was dropped in
+[0012](0012-self-hosted-personal-use.md), and the licence stays the same.) A permissive license lets
 anyone run a modified copy as a closed hosted service. The project has a single copyright holder, so
 it can relicense now at no cost.
 

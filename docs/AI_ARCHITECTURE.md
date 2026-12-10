@@ -38,7 +38,7 @@ interface AiProvider {
 ```
 
 Configured per purpose (chat, parse, vision, embeddings). Self-hosted: bring your own key or
-Ollama ([EDITIONS.md](EDITIONS.md)). Cloud: bundled.
+Ollama ([SELF_HOSTING.md](SELF_HOSTING.md)).
 
 ## 3. Request flow
 
@@ -83,7 +83,6 @@ Ollama ([EDITIONS.md](EDITIONS.md)). Cloud: bundled.
 1. **OCR** (engine per settings):
    - `local`: an on-device or server OCR model with Japanese support
    - `vision`: a BYOK vision model returns structured lines directly
-   - `hosted`: the Cloud pipeline
 2. **Market rules** (`receiptRules` in the [market pack](MARKETS.md)): detect the store header, tax
    lines, discount lines, quantity notation and half-width katakana abbreviations.
 3. **Normalise and match**: the AI maps each line to an ingredient or food item with a confidence. It

@@ -33,21 +33,21 @@ community, and receipt accuracy on a Japanese receipt test set.
 - Expo app for iOS and Android, with native modules for camera/receipt capture (ADR 0004).
 - Offline journal drafts and idempotent sync (FR-JRN-007).
 - Voice, photo and barcode logging (FR-JRN-001, FR-MKT-005/006).
-- Push through the relay, plus UnifiedPush (FR-NOTIF-002/003).
+- Web Push for the PWA and UnifiedPush for Android (FR-NOTIF-002/003).
 - Food memory with confirm/reject (FR-AI-003/004), satiety-aware planning (FR-PLAN-003, 008).
 - Symptoms and health context (FR-JRN-005/006), monthly reports (FR-RPT-002/003).
 - Community locales (FR-I18N-005), Tandoor import.
 
-## P2 — Itadakimath Cloud, Japan
+## P2 — v1.0 community release
 
-**Goal:** a managed edition for people who will never self-host.
+**Goal:** stable, easy to run, easy to contribute to.
 
-- Managed hosting in a Japan region; hosting decision in [ADR 0009](adr/0009-hosting.md).
-- Bundled AI and hosted receipt OCR; auto-confirm for high-confidence receipts (FR-RCPT-009).
-- Sign in with Apple and Google (FR-ACC-003).
-- LINE channel (FR-AI-009).
-- Continuous market-pack updates (FR-MKT-007).
-- Privacy policy and terms, consent flows, and compliance review for the Cloud edition.
+- Auto-confirm for high-confidence receipts (FR-RCPT-009).
+- LINE channel with your own LINE Official Account (FR-AI-009).
+- Market-pack updates without an app release (FR-MKT-007).
+- OpenFamily integration (FR-INT-008).
+- Prebuilt Android APK and documented iOS self-build.
+- Stable upgrade path, backup/restore docs, contributor guides for packs and locales.
 
 ## Later
 

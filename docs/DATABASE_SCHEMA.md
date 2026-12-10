@@ -71,7 +71,7 @@ create table devices (
   id uuid primary key,
   user_id uuid not null references users(id) on delete cascade,
   platform text not null,                     -- ios|android|web
-  push_provider text,                         -- apns|fcm|relay|unifiedpush
+  push_provider text,                         -- webpush|unifiedpush|apns|fcm
   push_token text,
   last_seen_at timestamptz
 );
@@ -576,7 +576,7 @@ create table integration_connections (
   user_id uuid not null references users(id) on delete cascade,
   provider text not null,                     -- grocy|mealie|tandoor|kitchenowl|line
   base_url text,
-  credentials_ciphertext text not null,       -- AES-256-GCM with an instance key (KMS in Cloud)
+  credentials_ciphertext text not null,       -- AES-256-GCM with the instance key
   status text not null default 'active',      -- active|error|revoked
   settings jsonb not null default '{}',
   last_synced_at timestamptz

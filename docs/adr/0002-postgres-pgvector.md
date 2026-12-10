@@ -20,7 +20,7 @@ used MongoDB plus Chroma.
 Background jobs use **pg-boss** (Postgres-backed queue), so Redis is optional. Access goes through
 **Drizzle ORM**, and migrations are checked in.
 
-Self-hosted and Cloud editions use the **same schema**. MongoDB and Chroma are dropped.
+MongoDB and Chroma are dropped.
 
 ## Scale path
 Hundreds or thousands of users are trivial for one Postgres node. The design rules below keep

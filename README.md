@@ -25,7 +25,7 @@ target and within budget. It takes very little typing, and works in English and 
 
 | | |
 |---|---|
-| Product | [PRD](docs/PRD.md) · [Roadmap](docs/ROADMAP.md) · [MVP scope](docs/MVP_SCOPE.md) · [Editions](docs/EDITIONS.md) · [Markets](docs/MARKETS.md) |
+| Product | [PRD](docs/PRD.md) · [Roadmap](docs/ROADMAP.md) · [MVP scope](docs/MVP_SCOPE.md) · [Self-hosting](docs/SELF_HOSTING.md) · [Markets](docs/MARKETS.md) |
 | Architecture | [Architecture](docs/ARCHITECTURE.md) · [Domain model](docs/DOMAIN_MODEL.md) · [Database schema](docs/DATABASE_SCHEMA.md) · [API](docs/API_SPEC.md) · [AI](docs/AI_ARCHITECTURE.md) · [Multilingual](docs/MULTILINGUAL_STRATEGY.md) |
 | Decisions | [ADRs](docs/adr/README.md) |
 | Diagrams | [docs/diagrams](docs/diagrams) (Mermaid sources + rendered PNGs; `scripts/render-diagrams.sh`) |

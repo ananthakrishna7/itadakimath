@@ -22,4 +22,4 @@ Build `apps/mobile` with **Expo (React Native, New Architecture)**:
 ## Consequences
 - One TypeScript codebase for most of the app; native code only where it adds real value.
 - We must design deliberately for each platform's conventions instead of shipping identical screens.
-- Store builds need the content-free push relay to support self-hosted servers ([EDITIONS](../EDITIONS.md)).
+- Push uses Web Push (PWA), UnifiedPush, or the builder's own APNs/FCM credentials; there is no project relay ([SELF_HOSTING](../SELF_HOSTING.md)).

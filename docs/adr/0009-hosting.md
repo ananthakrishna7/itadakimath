@@ -1,6 +1,6 @@
 # 0009 — Hosting for Itadakimath Cloud
 
-- Status: Deferred (decide before P2)
+- Status: **Withdrawn** by [0012](0012-self-hosted-personal-use.md): no hosted edition is planned. Kept for history.
 - Date: 2026-12-10
 
 ## Context

@@ -4,7 +4,7 @@ sequenceDiagram
     participant API as API route
     participant O as AI orchestrator
     participant R as Retrieval (pgvector + SQL)
-    participant L as LLM provider (BYOK / Ollama / Cloud)
+    participant L as LLM provider (BYOK API / local Ollama)
     participant T as Tool executor (whitelist)
     participant V as Validator + safety
     participant DB as Postgres

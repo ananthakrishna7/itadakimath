@@ -1,7 +1,7 @@
 # MVP scope
 
-The MVP is staged. **P0 (self-hosted preview)** is the first release; **P2 (Cloud, Japan)** is the
-first managed release. Full scope per phase is in [ROADMAP.md](ROADMAP.md), and requirements are in
+The MVP is staged. **P0 (self-hosted preview)** is the first release; **P2 (v1.0)** is the first
+stable community release. Full scope per phase is in [ROADMAP.md](ROADMAP.md), and requirements are in
 [PRD.md](PRD.md) §7.
 
 ## What the MVP must prove
