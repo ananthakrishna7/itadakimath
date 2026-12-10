@@ -1,0 +1,15 @@
+stateDiagram-v2
+    [*] --> candidate: extracted by AI (chat, journal, onboarding) or detected satiety pattern
+    candidate --> confirmed: user confirms
+    candidate --> rejected: user rejects
+    candidate --> expired: not reviewed in 14 days
+    confirmed --> confirmed: user edits statement
+    confirmed --> deleted: user deletes
+    confirmed --> expired: time-boxed memory ends (e.g. temporary context)
+    rejected --> [*]: kept only as a suppression hash, so the same memory isn't proposed again
+    expired --> [*]
+    deleted --> [*]: row + embedding hard-deleted
+    note right of confirmed
+        Only confirmed memories are retrieved
+        for recommendations (requires food_memory consent)
+    end note

@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as API
+    participant P as Planner (rules engine)
+    participant O as AI orchestrator (optional)
+    participant DB as Postgres
+
+    U->>API: POST /meal-plans/generate {days: 7, daily_budget: 1200 JPY}
+    API->>DB: targets, restrictions, preferences, confirmed memories
+    API->>DB: inventory (expiring first), recent journal, budget remaining
+    API->>P: candidate pool (recipes, konbini items, leftovers)
+    P->>P: hard filters: allergens, restrictions, equipment, time
+    P->>P: score: pantry use, expiry urgency, cost, target fit, variety, satiety history
+    P-->>API: draft plan + shopping gaps
+    opt AI polish enabled
+        API->>O: explain / swap suggestions (no new constraints)
+        O-->>API: explanations, alternative picks
+        API->>P: re-validate swaps (hard filters again)
+    end
+    API->>DB: meal_plan (draft) + items + shopping_list_items
+    API-->>U: plan with cost/day, kcal, protein, reasons
+    U->>API: POST /meal-plans/{id}/activate
+    API->>DB: previous active -> archived, this -> active

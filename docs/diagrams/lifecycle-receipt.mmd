@@ -1,0 +1,20 @@
+stateDiagram-v2
+    [*] --> uploaded: photo captured (mobile) or file upload (web)
+    uploaded --> processing: job enqueued
+    processing --> needs_review: lines extracted + matched
+    processing --> failed: OCR / parse error
+    failed --> processing: retry (max 3)
+    failed --> discarded: user gives up
+    needs_review --> confirmed: user accepts (edits allowed)
+    needs_review --> discarded: user rejects
+    confirmed --> [*]: inventory events + expense written in one transaction
+    discarded --> [*]
+    note right of needs_review
+        Low-confidence matches are highlighted.
+        High-confidence receipts can be auto-confirmed
+        if the user opts in.
+    end note
+    note left of confirmed
+        Image kept until image_retain_until
+        (consent-based), then deleted
+    end note

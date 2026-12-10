@@ -1,0 +1,36 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant M as Mobile app
+    participant API as API
+    participant S as Object storage
+    participant Q as Job queue (pg-boss)
+    participant W as Worker
+    participant OCR as OCR / vision engine
+    participant AI as AI orchestrator
+    participant DB as Postgres
+
+    U->>M: Photograph receipt
+    M->>API: POST /receipts (image, Idempotency-Key)
+    API->>S: store image
+    API->>DB: insert receipt (status = uploaded)
+    API->>Q: enqueue receipt.process
+    API-->>M: 202 {receipt_id}
+    Q->>W: receipt.process
+    W->>DB: status = processing
+    W->>OCR: extract text + layout
+    OCR-->>W: lines, totals
+    W->>AI: normalise lines (market pack: JP receipt rules)
+    AI->>DB: tool: match_ingredient / match_food_item
+    AI-->>W: structured lines + confidence
+    W->>W: validate (totals add up, quantities sane)
+    W->>DB: insert receipt_lines, status = needs_review, ai_run
+    W-->>M: push "Receipt ready to review"
+    U->>M: Review, fix low-confidence lines, confirm
+    M->>API: POST /receipts/{id}/confirm
+    API->>DB: BEGIN
+    API->>DB: upsert inventory_items + inventory_events (purchased)
+    API->>DB: insert expense (grocery / convenience)
+    API->>DB: save user corrections as ingredient_aliases
+    API->>DB: COMMIT, status = confirmed
+    API-->>M: updated pantry + budget remaining

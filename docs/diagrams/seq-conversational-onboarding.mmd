@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant App as Web / mobile
+    participant API as API
+    participant O as AI orchestrator
+    participant N as nutrition-core
+    participant DB as Postgres
+
+    U->>App: Choose language (EN / JA) and market
+    App->>API: POST /auth/register
+    API->>DB: user (status = onboarding)
+    U->>App: Basic form: age, height, weight, sex for calculation, activity
+    App->>API: PUT /profile
+    API->>N: BMI, BMR, TDEE, targets
+    N-->>API: numbers (deterministic)
+    API->>DB: profile + nutrition_targets
+    U->>App: "I live alone, eat konbini lunch, get hungry at 4pm, no cooking on weekdays"
+    App->>API: POST /onboarding/chat
+    API->>O: run(purpose = onboarding)
+    O-->>API: proposed facts (restrictions, preferences, habits) with confidence
+    API->>DB: food_memories (status = candidate)
+    API-->>App: "Did I get this right?" cards
+    U->>App: Confirm / edit / reject each fact
+    App->>API: PATCH /food-memories/{id}
+    API->>DB: confirmed facts -> preferences, restrictions
+    API->>DB: user status = active
+    App-->>U: First suggested day + prompt to scan a receipt

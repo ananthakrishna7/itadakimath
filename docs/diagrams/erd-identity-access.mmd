@@ -1,0 +1,53 @@
+erDiagram
+    markets ||--o{ users : "default market"
+    users ||--o{ auth_identities : "signs in with"
+    users ||--o{ sessions : has
+    users ||--o{ devices : registers
+    users ||--o{ consents : grants
+
+    users {
+        uuid id PK "UUIDv7"
+        citext email UK
+        text display_name
+        text locale "en, ja"
+        text voice_locale
+        text timezone
+        text market_code FK
+        text status "active, pending_deletion, deleted"
+        timestamptz created_at
+        timestamptz deleted_at
+    }
+    auth_identities {
+        uuid id PK
+        uuid user_id FK
+        text provider "password, google, apple, oidc"
+        text provider_subject
+        text password_hash "argon2id, nullable"
+    }
+    sessions {
+        uuid id PK
+        uuid user_id FK
+        text token_hash UK
+        text device_label
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    devices {
+        uuid id PK
+        uuid user_id FK
+        text platform "ios, android, web"
+        text push_provider "webpush, unifiedpush, apns, fcm"
+        text push_token
+    }
+    consents {
+        uuid id PK
+        uuid user_id FK
+        text purpose "ai_processing, food_memory, health_context, receipt_image_retention"
+        bool granted
+        text policy_version
+        timestamptz granted_at
+        timestamptz revoked_at
+    }
+    markets {
+        text code PK "JP, GLOBAL, IN"
+    }

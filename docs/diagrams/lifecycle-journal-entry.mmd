@@ -1,0 +1,14 @@
+stateDiagram-v2
+    [*] --> draft: created on device (works offline, client_id)
+    draft --> parsing: synced and needs AI parse (text, voice, photo)
+    draft --> confirmed: structured input (from plan, pantry, barcode)
+    parsing --> needs_review: items proposed with confidence
+    parsing --> draft: parse failed (raw text kept)
+    needs_review --> confirmed: user accepts / edits
+    confirmed --> confirmed: edited later
+    confirmed --> [*]: deleted by user
+    note right of confirmed
+        On confirm: consumption inventory_events,
+        optional expense (eating out / konbini),
+        plan item marked eaten, satiety prompt scheduled
+    end note

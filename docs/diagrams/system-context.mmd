@@ -1,0 +1,25 @@
+flowchart TB
+    user(["User<br/>web, mobile, LINE"])
+    selfhoster(["Self-hoster<br/>operator"])
+
+    subgraph NP["Itadakimath (self-hosted)"]
+        core["Itadakimath platform<br/>API, web, mobile, jobs"]
+    end
+
+    llm["LLM provider<br/>BYOK cloud API or local Ollama"]
+    ocr["OCR / vision engine<br/>local or hosted"]
+    foodref["Nutrition reference data<br/>market packs: MEXT tables, IFCT, Open Food Facts"]
+    integ["Self-hosted tools<br/>Grocy, Mealie, Tandoor,<br/>OpenFamily"]
+    push["Push delivery<br/>Web Push, UnifiedPush,<br/>own APNs / FCM"]
+    health["Device health stores<br/>HealthKit, Health Connect (later)"]
+    line["LINE Messaging API<br/>(own account, P2)"]
+
+    user -->|"logs food, scans receipts, plans"| core
+    selfhoster -->|"deploys, configures keys"| core
+    core -->|"parse, plan, chat (tool calls)"| llm
+    core -->|"receipt images"| ocr
+    core -->|"imports per market"| foodref
+    core <-->|"sync inventory, import recipes"| integ
+    core -->|"notifications"| push
+    core <-.->|"weight, activity"| health
+    core <-.->|"chat logging, reminders"| line

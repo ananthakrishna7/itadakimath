@@ -1,107 +1,124 @@
-# NutriPilot Architecture
+# Itadakimath architecture
 
-## Architectural Goal
-NutriPilot should be built as a modular, API-first system that can support mobile apps, web clients, AI workers, vendor integrations, analytics pipelines, and future automation agents.
+Decisions behind this document are recorded in [ADRs](adr/README.md). Product scope is in [PRD.md](PRD.md).
 
-## Recommended Stack
+## 1. Goals
 
-### Mobile App
-- Flutter
-- Local persistence for offline journal drafts
-- Locale-aware UI
-- Voice input support
+- **Self-hosted, personal use:** everything runs on your own server; there is no hosted service ([SELF_HOSTING.md](SELF_HOSTING.md), [ADR 0012](adr/0012-self-hosted-personal-use.md)).
+- **Small footprint:** a self-hosted install is API + worker + Postgres. No Redis, broker or vector database is required.
+- **Market-aware:** country-specific behaviour is data in [market packs](MARKETS.md).
+- **AI as a constrained layer:** deterministic code owns numbers and constraints, and AI parses, ranks and explains ([AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)).
+- **Room to grow:** a modular monolith now, with clean seams for extracting services later.
 
-### Backend API
-- Python FastAPI
-- PostgreSQL
-- SQLAlchemy / SQLModel
-- Redis for caching and background job coordination
-- Object storage for food images, receipts, and scanned documents
+## 2. System context
 
-### AI Layer
-- LLM orchestration service
-- Retrieval layer for user food memory
-- Nutrition estimation service
-- Recipe parsing service
-- Health-context recommendation service
-- Multilingual speech-to-text and text-to-speech adapters
+![System context](diagrams/system-context.png)
 
-### Background Workers
-- Grocery price refresh jobs
-- Inventory depletion prediction
-- Report generation
-- Vendor cart preparation
-- Nutrition data enrichment
+## 3. Containers
 
-## High-Level System Components
+![Containers](diagrams/containers.png)
+
+| Container | Tech | Responsibility |
+|---|---|---|
+| `apps/api` | Node 22, Hono, Zod, Drizzle | HTTP API, auth, all domain modules; also serves `apps/web` static files when self-hosted |
+| worker (same image) | pg-boss | Receipt OCR and parsing, AI parsing, embeddings, integration sync, expiry checks, reports, deletion |
+| `apps/web` | React, Vite, TanStack Query | Full web client |
+| `apps/mobile` | Expo / React Native + Swift/Kotlin modules | iOS and Android clients, offline journal |
+| `apps/site` | Astro | Project and documentation site |
+| PostgreSQL | 16+, pgvector, pg_trgm, (pg_bigm) | All state, the job queue and embeddings |
+| Object storage | S3-compatible, or a local volume | Receipt and food photos, export archives |
+
+## 4. Repository layout
+
+![Monorepo layout](diagrams/monorepo-layout.png)
 
 ```text
-Mobile App / Web App
-        |
-        v
-API Gateway / FastAPI Backend
-        |
-        +--> Auth & User Service
-        +--> Profile & Health Service
-        +--> Recipe Service
-        +--> Nutrition Service
-        +--> Journal Service
-        +--> Inventory Service
-        +--> Meal Planning Service
-        +--> Budget Service
-        +--> Vendor Integration Service
-        +--> Reporting Service
-        +--> AI Concierge Service
-
-Background Workers
-        |
-        +--> Price Comparison Jobs
-        +--> Nutrition Estimation Jobs
-        +--> Monthly Report Jobs
-        +--> Inventory Forecast Jobs
-
-Data Layer
-        |
-        +--> PostgreSQL
-        +--> Redis
-        +--> Object Storage
-        +--> Vector Store
+apps/
+  api/            Hono server; src/modules/<module>/{routes,service,repo,jobs}.ts
+  web/            React + Vite
+  mobile/         Expo app; modules/ for Swift/Kotlin Expo Modules
+  site/           Astro
+packages/
+  contracts/      Zod schemas → OpenAPI + typed client (single source of API truth)
+  db/             Drizzle schema + migrations (implements DATABASE_SCHEMA.md)
+  nutrition-core/ BMI/BMR/TDEE, unit conversion, nutrition aggregation (pure, shared with clients)
+  market-packs/   JP, GLOBAL (+ _template)
+  i18n/           message catalogs (en, ja), formatting helpers
+  ui-tokens/      colours, typography, spacing for web, mobile and site
+infra/            docker compose, Dockerfiles, deploy examples
+docs/             PRD, ADRs, diagrams
 ```
 
-## Design Principles
+## 5. API modules
 
-1. Privacy-first handling of health and food data.
-2. Human approval before spending money.
-3. Strong separation between nutrition advice and medical claims.
-4. Locale-aware from day one.
-5. Modular vendor integrations.
-6. Explicit audit trails for AI-generated recommendations.
+The API is a **modular monolith**:
+- Each module owns its tables, and exposes a service interface to other modules.
+- Cross-module calls go through services, never through another module's tables.
+- Long or external work goes to jobs.
 
-## Core Services
+| Module | Owns | Key operations |
+|---|---|---|
+| identity | users, auth_identities, sessions, devices, consents | register, login, sessions, consents, admin |
+| profile | user_profiles, body_measurements, health_goals, nutrition_targets, dietary_restrictions, food_preferences | profile CRUD, target calculation (via nutrition-core) |
+| food | ingredients, aliases, food_items, nutrition_*, unit_conversions, recipes | search, recipe CRUD, nutrition computation |
+| markets | markets, expiry_defaults (+ pack loading) | pack install and upgrade, market lookups |
+| receipts | receipts, receipt_lines | upload, process (job), review, confirm |
+| inventory | inventory_items, inventory_events | adjust, consume, expiry job, waste |
+| journal | journal_entries, journal_items, satiety_logs, symptom_logs, health_states | log, parse, confirm |
+| planning | meal_plans, meal_plan_items, cook_sessions, shopping_list_items | generate, activate, swap, cook |
+| budget | budgets, budget_allocations, expenses | budget, expenses, remaining |
+| reports | reports | weekly/monthly generation (job) |
+| ai | ai_runs, conversations, conversation_messages | orchestrator, tools, validation, audit |
+| memory | food_memories, embeddings | extract, confirm, retrieve |
+| integrations | integration_connections, integration_sync_runs, external_refs | connect, sync (job) |
+| data | data_requests | export, deletion |
 
-### User & Profile Service
-Stores identity, demographics, goals, allergies, dietary restrictions, activity level, language preferences, and health context.
+**Transactions that span modules** (confirming a receipt, cooking a recipe, confirming a journal
+entry) run in one Postgres transaction, coordinated by the initiating module's service. They call
+other services with a shared transaction handle. These are the only places where module boundaries
+share a transaction.
 
-### Recipe Service
-Manages built-in recipes, user recipes, ingredients, preparation steps, cuisines, regional tags, and serving sizes.
+## 6. Key flows
 
-### Nutrition Service
-Calculates nutrition for meals and recipes using known nutrition databases and AI-assisted estimation where exact data is unavailable.
+| Flow | Diagram |
+|---|---|
+| Receipt → pantry + budget | ![Sequence: receipt to pantry](diagrams/seq-receipt-to-pantry.png) |
+| Meal plan generation | ![Sequence: meal plan generation](diagrams/seq-meal-plan-generation.png) |
+| Cook a recipe (one transaction) | ![Sequence: cook recipe](diagrams/seq-cook-recipe.png) |
+| AI request with tools, validation and audit | ![Sequence: ai request](diagrams/seq-ai-request.png) |
+| Conversational onboarding | ![Sequence: conversational onboarding](diagrams/seq-conversational-onboarding.png) |
+| Grocy two-way sync | ![Sequence: grocy sync](diagrams/seq-grocy-sync.png) |
+| Account deletion | ![Sequence: data deletion](diagrams/seq-data-deletion.png) |
 
-### Journal Service
-Stores meal logs, voice notes, images, hunger levels, fullness levels, symptoms, mood, sleep, and energy.
+## 7. Lifecycles
 
-### Meal Planning Service
-Generates meal plans using user goals, inventory, budget, satiety patterns, cooking effort, and schedule constraints.
+| Entity | Diagram |
+|---|---|
+| Receipt | ![Lifecycle: receipt](diagrams/lifecycle-receipt.png) |
+| Inventory item | ![Lifecycle: inventory item](diagrams/lifecycle-inventory-item.png) |
+| Meal plan | ![Lifecycle: meal plan](diagrams/lifecycle-meal-plan.png) |
+| Journal entry | ![Lifecycle: journal entry](diagrams/lifecycle-journal-entry.png) |
+| Food memory | ![Lifecycle: food memory](diagrams/lifecycle-food-memory.png) |
+| User account | ![Lifecycle: user account](diagrams/lifecycle-user-account.png) |
 
-### Inventory Service
-Tracks pantry, refrigerator, freezer, expiration dates, quantities, replenishment thresholds, and consumption events.
+## 8. Cross-cutting concerns
 
-### Budget Service
-Tracks monthly food budget, grocery spend, restaurant spend, projected spend, and savings opportunities.
+- **AuthN:** opaque session tokens (hashed in the DB) for web (HttpOnly cookie) and mobile (secure storage); OIDC for instances that use an identity provider.
+- **AuthZ:** every repository function takes `userId` and scopes queries. Admin role only for instance settings.
+- **Validation:** Zod at the edge (`packages/contracts`); database constraints as the last line of defence.
+- **Idempotency:** `Idempotency-Key` header on mutating mobile calls; `client_id` on journal entries.
+- **Jobs:** pg-boss queues per job type, with retries, backoff and dead-letter; jobs are idempotent by key.
+- **Files:** uploads go through the API (size and type checked, EXIF stripped) into object storage; signed URLs for reads; retention enforced by a job.
+- **Secrets:** integration credentials and user AI keys are encrypted with an instance key (`ITM_ENCRYPTION_KEY`).
+- **Observability:** pino JSON logs with request IDs; `/health` and `/health/ready`; optional OpenTelemetry.
+- **i18n:** server returns message keys + params for user-facing errors; clients render them ([MULTILINGUAL_STRATEGY.md](MULTILINGUAL_STRATEGY.md)).
+- **Security CI:** lint, type-check, tests, dependency audit, secret scanning.
 
-### Vendor Integration Service
-Compares prices and prepares carts across supported grocery and restaurant platforms.
+## 9. Deployment
 
-### AI Concierge Service
-Handles conversational workflows such as: "I have a cold", "I feel hungry at night", "What can I cook with eggs and rice?", and "Reduce my monthly food budget by 1000 rupees."
+Self-hosted: one compose file with a reverse proxy,
+`itadakimath-api`, `itadakimath-worker` (same image), `postgres` (pgvector image) and, optionally,
+`ollama`. Migrations run on API start behind an advisory lock.
+
+
+![Self-hosted deployment](diagrams/deployment-selfhosted.png)

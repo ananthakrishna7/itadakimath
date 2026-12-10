@@ -1,0 +1,75 @@
+erDiagram
+    users ||--o{ journal_entries : logs
+    journal_entries ||--o{ journal_items : contains
+    journal_entries ||--o| satiety_logs : "rated by"
+    journal_entries ||--o{ symptom_logs : "linked to"
+    users ||--o{ symptom_logs : records
+    users ||--o{ health_states : declares
+    recipes ||--o{ journal_items : "eaten as"
+    food_items ||--o{ journal_items : "eaten as"
+    inventory_items ||--o{ journal_items : "consumed from"
+    ai_runs ||--o{ journal_entries : "parsed by"
+
+    journal_entries {
+        uuid id PK
+        uuid user_id FK
+        uuid client_id UK "offline dedupe key"
+        timestamptz eaten_at
+        text meal_type "breakfast, lunch, dinner, snack, drink"
+        text input_type "text, voice, photo, barcode, from_plan, from_pantry"
+        text raw_text
+        text locale
+        text photo_object_key
+        text place_type "home, konbini, restaurant, work"
+        numeric cost_amount
+        text status "draft, parsing, needs_review, confirmed"
+        uuid ai_run_id FK
+    }
+    journal_items {
+        uuid id PK
+        uuid journal_entry_id FK
+        uuid recipe_id FK "nullable"
+        uuid food_item_id FK "nullable"
+        uuid inventory_item_id FK "nullable"
+        text description
+        numeric quantity
+        text unit
+        numeric quantity_g
+        numeric calories_kcal
+        numeric protein_g
+        numeric carbs_g
+        numeric fat_g
+        numeric confidence
+    }
+    satiety_logs {
+        uuid id PK
+        uuid user_id FK
+        uuid journal_entry_id FK, UK
+        int hunger_before "1 to 5"
+        int fullness_after "1 to 5"
+        numeric hungry_again_after_h
+        int energy_score "1 to 5"
+        int mood_score "1 to 5"
+    }
+    symptom_logs {
+        uuid id PK
+        uuid user_id FK
+        uuid journal_entry_id FK "nullable"
+        text symptom_type "bloating, acidity, fatigue, headache"
+        int severity "1 to 5"
+        timestamptz onset_at
+        text notes
+    }
+    health_states {
+        uuid id PK
+        uuid user_id FK
+        text state_type "cold, recovery, stress, menstrual, exam_week, travel"
+        timestamptz starts_at
+        timestamptz ends_at "null = ongoing"
+        text notes
+    }
+    users { uuid id PK }
+    recipes { uuid id PK }
+    food_items { uuid id PK }
+    inventory_items { uuid id PK }
+    ai_runs { uuid id PK }

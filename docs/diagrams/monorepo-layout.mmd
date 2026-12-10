@@ -1,0 +1,23 @@
+flowchart LR
+    root["itadakimath/ (pnpm + Turborepo)"]
+    root --> apps["apps/"]
+    root --> pkgs["packages/"]
+    root --> infra["infra/<br/>docker compose, deploy"]
+    root --> docs["docs/<br/>PRD, ADRs, diagrams"]
+
+    apps --> api["api<br/>Hono server + workers"]
+    apps --> web["web<br/>React + Vite"]
+    apps --> mobile["mobile<br/>Expo app"]
+    apps --> site["site<br/>Astro"]
+
+    pkgs --> contracts["contracts<br/>Zod schemas, OpenAPI, typed client"]
+    pkgs --> nutri["nutrition-core<br/>BMI, BMR, TDEE, unit conversion"]
+    pkgs --> i18n["i18n<br/>EN, JA message catalogs"]
+    pkgs --> tokens["ui-tokens<br/>colors, type, spacing"]
+    pkgs --> mkt["market-packs<br/>JP, global, IN (later)"]
+    pkgs --> db["db<br/>Drizzle schema, migrations"]
+
+    api --> contracts & nutri & mkt & db
+    web --> contracts & nutri & i18n & tokens
+    mobile --> contracts & nutri & i18n & tokens
+    site --> i18n & tokens

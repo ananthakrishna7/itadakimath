@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> onboarding: sign up
+    onboarding --> active: profile + market + language set
+    active --> active: export requested (data_requests: export)
+    active --> pending_deletion: deletion requested
+    pending_deletion --> active: user cancels within grace period
+    pending_deletion --> deleted: grace period ends (job)
+    deleted --> [*]: user rows, embeddings, objects removed; ai_runs anonymised

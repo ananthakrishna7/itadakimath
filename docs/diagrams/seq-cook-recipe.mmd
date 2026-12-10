@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as API
+    participant DB as Postgres
+
+    U->>API: POST /cook-sessions {recipe_id, servings: 2, eat_now: 1, leftovers: 1}
+    API->>DB: BEGIN
+    API->>DB: load recipe_ingredients (quantity_g)
+    API->>DB: match to inventory_items (FIFO by expires_on)
+    API->>DB: insert cook_session
+    API->>DB: insert inventory_events (cooked, negative deltas)
+    API->>DB: update inventory_items quantity / status (low, depleted)
+    API->>DB: insert inventory_item for leftovers (fridge, expires in 2 days)
+    API->>DB: insert journal_entry + items for eaten serving
+    API->>DB: mark meal_plan_item eaten (if linked)
+    API->>DB: COMMIT
+    API-->>U: updated pantry, today's totals, low-stock alerts
+    Note over API,DB: All-or-nothing: a failure rolls back pantry, journal and plan together

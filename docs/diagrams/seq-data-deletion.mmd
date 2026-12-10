@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as API
+    participant Q as Job queue
+    participant W as Worker
+    participant DB as Postgres
+    participant S as Object storage
+    participant I as Integrations
+
+    U->>API: POST /me/deletion (re-authenticated)
+    API->>DB: data_request (deletion, execute_after = now + 14 days), user = pending_deletion
+    API->>DB: revoke sessions except current
+    API-->>U: confirmation + cancel link
+    alt user cancels within grace period
+        U->>API: DELETE /me/deletion
+        API->>DB: request cancelled, user = active
+    else grace period ends
+        Q->>W: account.delete (user_id)
+        W->>I: revoke integration tokens (best effort)
+        W->>S: delete receipt + food photos, export artifacts
+        W->>DB: DELETE user-owned rows (ON DELETE CASCADE from users)
+        W->>DB: embeddings for user removed (same cascade)
+        W->>DB: ai_runs: user_id set NULL, inputs never stored raw
+        W->>DB: user = deleted (tombstone: id + deleted_at only)
+    end
