@@ -1,8 +1,8 @@
 flowchart TB
     subgraph Host["Self-hosted machine (docker compose)"]
         proxy["reverse proxy<br/>Caddy / Traefik, TLS"]
-        api["nutripilot-api<br/>HTTP + web static files"]
-        worker["nutripilot-worker<br/>same image, worker mode"]
+        api["itadakimath-api<br/>HTTP + web static files"]
+        worker["itadakimath-worker<br/>same image, worker mode"]
         pg[("postgres<br/>pgvector image")]
         vol[("volume: uploads<br/>receipt + food photos")]
         ollama["ollama (optional)<br/>local LLM + vision"]

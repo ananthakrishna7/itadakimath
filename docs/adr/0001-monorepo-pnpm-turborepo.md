@@ -4,7 +4,7 @@
 - Date: 2026-12-10
 
 ## Context
-NutriPilot has an API, a web app, a mobile app and a product website. They share Zod contracts,
+Itadakimath has an API, a web app, a mobile app and a product website. They share Zod contracts,
 nutrition math, translation catalogs and design tokens. One maintainer works on all of them.
 
 ## Decision

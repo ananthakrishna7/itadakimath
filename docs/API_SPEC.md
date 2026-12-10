@@ -9,7 +9,7 @@ defines conventions and the endpoint map.
 | Topic | Rule |
 |---|---|
 | Base path | `/v1` |
-| Auth | `Authorization: Bearer <session token>` (mobile) or the HttpOnly `np_session` cookie (web, with CSRF token header `X-CSRF-Token`) |
+| Auth | `Authorization: Bearer <session token>` (mobile) or the HttpOnly `itm_session` cookie (web, with CSRF token header `X-CSRF-Token`) |
 | Content | JSON (`application/json`); uploads use `multipart/form-data` |
 | IDs | UUIDv7 strings |
 | Time | RFC 3339 with offset; dates as `YYYY-MM-DD` in the user's timezone |

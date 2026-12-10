@@ -1,6 +1,7 @@
-# NutriPilot – Product Requirements Document (PRD) v1.0
+# Itadakimath – Product Requirements Document (PRD) v1.0
 
-> **Archived.** This is the original master PRD, kept for history. It has been superseded by
+> **Archived.** This is the original master PRD, kept for history. The project was then called
+> "NutriPilot"; it was renamed to Itadakimath (see [ADR 0011](../adr/0011-rename-to-itadakimath.md)). It has been superseded by
 > [`docs/PRD.md`](../PRD.md) (v2).
 
 Comprehensive AI Nutrition, Grocery, Budget, and Lifestyle Automation Platform

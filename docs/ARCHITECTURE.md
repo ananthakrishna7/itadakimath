@@ -1,4 +1,4 @@
-# NutriPilot architecture
+# Itadakimath architecture
 
 Decisions behind this document are recorded in [ADRs](adr/README.md). Product scope is in [PRD.md](PRD.md).
 
@@ -109,7 +109,7 @@ share a transaction.
 - **Idempotency:** `Idempotency-Key` header on mutating mobile calls; `client_id` on journal entries.
 - **Jobs:** pg-boss queues per job type, with retries, backoff and dead-letter; jobs are idempotent by key.
 - **Files:** uploads go through the API (size and type checked, EXIF stripped) into object storage; signed URLs for reads; retention enforced by a job.
-- **Secrets:** integration credentials and user AI keys are encrypted with an instance key (`NP_ENCRYPTION_KEY`); Cloud uses KMS.
+- **Secrets:** integration credentials and user AI keys are encrypted with an instance key (`ITM_ENCRYPTION_KEY`); Cloud uses KMS.
 - **Observability:** pino JSON logs with request IDs; `/health` and `/health/ready`; optional OpenTelemetry.
 - **i18n:** server returns message keys + params for user-facing errors; clients render them ([MULTILINGUAL_STRATEGY.md](MULTILINGUAL_STRATEGY.md)).
 - **Security CI:** lint, type-check, tests, dependency audit, secret scanning.
@@ -117,7 +117,7 @@ share a transaction.
 ## 9. Deployment
 
 Self-hosted: one compose file with a reverse proxy,
-`nutripilot-api`, `nutripilot-worker` (same image), `postgres` (pgvector image) and, optionally,
+`itadakimath-api`, `itadakimath-worker` (same image), `postgres` (pgvector image) and, optionally,
 `ollama`. Migrations run on API start behind an advisory lock.
 
 Cloud: same images. The hosting decision is deferred ([ADR 0009](adr/0009-hosting.md)).

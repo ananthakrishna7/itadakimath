@@ -1,4 +1,4 @@
-# NutriPilot — Product Requirements Document v2
+# Itadakimath — Product Requirements Document v2
 
 | | |
 |---|---|
@@ -10,7 +10,8 @@
 
 ## 1. Vision
 
-NutriPilot is an open, self-hostable **personal food operating system**. It runs the everyday food
+Itadakimath (いただきマス — *itadakimasu*, "let's eat", plus *math*) is an open, self-hostable
+**personal food operating system**. It runs the everyday food
 loop for you: what you buy becomes what's in your kitchen, which becomes what you plan and eat,
 which keeps you on target and within budget. It does this with as little typing as possible, in
 the language you actually use.
@@ -26,6 +27,10 @@ live in separate tools:
 - **Budget apps** know how much you spent on food, but not what you bought or whether it was nutritious.
 - **Recipe and meal-plan apps** assume a family that cooks, and ignore your pantry, your budget and your targets.
 - **Pantry apps** need manual entry, so people stop using them within weeks.
+
+Newer apps have started linking receipts, pantry and recipe suggestions, but they are early,
+rarely include a real food budget or nutrition targets, and almost none can be self-hosted. No
+mature product closes the whole loop.
 
 People who are short on time feel this most: working adults and students living alone, who mix
 convenience-store food, eating out and quick cooking. They end up throwing food away, overspending,
@@ -82,7 +87,7 @@ and missing simple nutrition targets such as protein.
 ## 6. Key user journeys
 
 1. **Onboarding (about 3 minutes).** Pick a language and a market. Answer a short form (age, height,
-   weight, sex for calculation, activity). Then describe your eating life in free text; NutriPilot
+   weight, sex for calculation, activity). Then describe your eating life in free text; Itadakimath
    proposes facts and you confirm them. → [sequence](diagrams/seq-conversational-onboarding.png)
 2. **Receipt to pantry.** Photograph a supermarket or konbini receipt and review the matched lines.
    Pantry, expiry dates and budget update in one step. → [sequence](diagrams/seq-receipt-to-pantry.png)
@@ -241,7 +246,7 @@ L = later. See [ROADMAP.md](ROADMAP.md).
 | FR-INT-002 | Mealie and Tandoor: recipe import | P0 / P1 |
 | FR-INT-003 | KitchenOwl: shopping-list sync | L |
 | FR-INT-004 | Integration credentials are encrypted at rest and can be revoked | P0 |
-| FR-INT-005 | NutriPilot exposes its own MCP server so personal AI assistants can read and write pantry, journal and plans, scoped by user consent | L |
+| FR-INT-005 | Itadakimath exposes its own MCP server so personal AI assistants can read and write pantry, journal and plans, scoped by user consent | L |
 | FR-INT-006 | Apple HealthKit and Android Health Connect: weight and activity | L |
 | FR-INT-007 | Grocery cart preparation with explicit approval (no automated payment) | L |
 

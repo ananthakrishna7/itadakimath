@@ -1,10 +1,10 @@
 # Editions
 
-NutriPilot comes in two editions built from **the same code**. There are no feature gates: the
+Itadakimath comes in two editions built from **the same code**. There are no feature gates: the
 self-hosted edition has every feature. The managed edition adds *operations*, meaning things you'd
 otherwise run yourself.
 
-| | Self-hosted | NutriPilot Cloud (planned) |
+| | Self-hosted | Itadakimath Cloud (planned) |
 |---|---|---|
 | License | AGPL-3.0-or-later | Same code |
 | Features | All | All |
@@ -64,5 +64,5 @@ self-hosted instances and Cloud alike.
 
 ## Trademark
 
-"NutriPilot" is a trademark. Forks are welcome under the AGPL, but must use a different name and
-logo, and third-party hosted services may not be called "NutriPilot".
+"Itadakimath" is a trademark. Forks are welcome under the AGPL, but must use a different name and
+logo, and third-party hosted services may not be called "Itadakimath".

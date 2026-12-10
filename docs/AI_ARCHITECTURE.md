@@ -1,6 +1,6 @@
 # AI architecture
 
-AI in NutriPilot is a **constrained decision layer**, not a chatbot bolted on. It parses messy input,
+AI in Itadakimath is a **constrained decision layer**, not a chatbot bolted on. It parses messy input,
 ranks and explains options, and remembers what the user confirms. Deterministic code owns every
 number and every constraint. See [ADR 0007](adr/0007-ai-provider-abstraction.md).
 

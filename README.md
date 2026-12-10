@@ -1,4 +1,6 @@
-# Itadakimath
+# Itadakimath（いただきマス）
+
+*Itadakimasu* ("let's eat") + *math*: the honest numbers behind every meal.
 
 **An open, self-hostable personal food operating system.** Itadakimath runs your everyday food loop:
 what you buy becomes what's in your kitchen, which becomes what you plan and eat, which keeps you on

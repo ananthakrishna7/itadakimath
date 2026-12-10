@@ -38,7 +38,7 @@ community, and receipt accuracy on a Japanese receipt test set.
 - Symptoms and health context (FR-JRN-005/006), monthly reports (FR-RPT-002/003).
 - Community locales (FR-I18N-005), Tandoor import.
 
-## P2 — NutriPilot Cloud, Japan
+## P2 — Itadakimath Cloud, Japan
 
 **Goal:** a managed edition for people who will never self-host.
 
@@ -54,5 +54,5 @@ community, and receipt accuracy on a Japanese receipt test set.
 - India market pack, Tamil and Hindi locales, quick-commerce cart hand-off with approval (FR-MKT-008, FR-INT-007).
 - Households: a shared pantry and budget, with separate journals.
 - HealthKit / Health Connect (FR-INT-006), adaptive TDEE (FR-PROF-004).
-- NutriPilot MCP server for personal AI assistants (FR-INT-005).
+- Itadakimath MCP server for personal AI assistants (FR-INT-005).
 - Restaurant planning, depletion prediction (FR-INV-007), KitchenOwl sync (FR-INT-003).

@@ -1,4 +1,4 @@
-# 0009 — Hosting for NutriPilot Cloud
+# 0009 — Hosting for Itadakimath Cloud
 
 - Status: Deferred (decide before P2)
 - Date: 2026-12-10

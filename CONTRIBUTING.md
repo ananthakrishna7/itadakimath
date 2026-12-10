@@ -1,6 +1,6 @@
-# Contributing to NutriPilot
+# Contributing to Itadakimath
 
-Thanks for your interest! NutriPilot is in the design / prototype stage, so the docs in
+Thanks for your interest! Itadakimath is in the design / prototype stage, so the docs in
 [`docs/`](docs) are the best place to start.
 
 ## Ground rules
@@ -8,7 +8,7 @@ Thanks for your interest! NutriPilot is in the design / prototype stage, so the 
 - **License:** contributions are accepted under AGPL-3.0-or-later (code) and CC BY 4.0 (docs).
   A Contributor License Agreement (via CLA Assistant) will be required before outside
   contributions are merged; the bot will prompt you on your first PR.
-- **Trademark:** forks are welcome, but must not use the NutriPilot name or logo.
+- **Trademark:** forks are welcome, but must not use the Itadakimath name or logo.
 - **Privacy:** never commit real receipts, personal data, API keys or secrets. Anonymise fixtures.
 - **Health:** no features or copy that diagnose or treat medical conditions.
 
