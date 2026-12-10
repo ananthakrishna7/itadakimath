@@ -6,5 +6,5 @@ licensed under the [Creative Commons Attribution 4.0 International License (CC B
 Source code in this repository is licensed separately under the GNU Affero General Public
 License v3.0 or later — see [`/LICENSE`](../LICENSE).
 
-"NutriPilot" and the NutriPilot logo are trademarks of Ananthakrishnan Balajee and are not
+"Itadakimath" and the Itadakimath logo are trademarks of Ananthakrishnan Balajee and are not
 covered by either license.
