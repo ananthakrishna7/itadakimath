@@ -1,10 +1,11 @@
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
+import { z } from "zod";
 import { CookBody, type CookResult, type Today } from "@itadakimath/contracts";
 import { schema as s } from "@itadakimath/db";
 import { rounded, scale } from "@itadakimath/nutrition-core";
 import { uuidv7 } from "uuidv7";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { getCatalog } from "../lib/catalog.js";
 import { problem } from "../lib/problem.js";
 import { localDate, localHour, monthOf } from "../lib/time.js";
@@ -15,8 +16,9 @@ import { insertJournalEntry, journalForDay } from "./journal.js";
 import { currentTargets } from "./profile.js";
 import { planSuggestions, userPrices } from "./suggestions.service.js";
 
+const SuggestQuery = z.object({ hour: z.coerce.number().int().min(0).max(23).optional(), limit: z.coerce.number().int().min(1).max(20).default(6) });
+
 export const planning = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/suggestions/next-meal", async (c) => {
     const db = c.get("db");
     const user = c.get("user");
@@ -30,9 +32,10 @@ export const planning = new Hono<AppEnv>()
       userPrices(db, user.id),
     ]);
     const eaten = entries.reduce((a, e) => ({ caloriesKcal: a.caloriesKcal + e.totals.caloriesKcal, proteinG: a.proteinG + e.totals.proteinG, carbsG: a.carbsG + e.totals.carbsG, fatG: a.fatG + e.totals.fatG, saltEquivG: a.saltEquivG + e.totals.saltEquivG }), { caloriesKcal: 0, proteinG: 0, carbsG: 0, fatG: 0, saltEquivG: 0 });
-    const hourParam = c.req.query("hour");
+    const q = SuggestQuery.safeParse({ hour: c.req.query("hour"), limit: c.req.query("limit") });
+    if (!q.success) throw problem(400, "validation_failed", "hour must be 0-23 and limit 1-20");
     return c.json(
-      planSuggestions({ catalog, pantry, targets, eaten, dailyAllowance: budget.dailyAllowance, localHour: hourParam ? Number(hourParam) : localHour(user.timezone), pricePerG: prices, userId: user.id, limit: Number(c.req.query("limit") ?? 6) }),
+      planSuggestions({ catalog, pantry, targets, eaten, dailyAllowance: budget.dailyAllowance, localHour: q.data.hour ?? localHour(user.timezone), pricePerG: prices, userId: user.id, limit: q.data.limit }),
     );
   })
   .get("/today", async (c) => {
@@ -72,9 +75,19 @@ export const planning = new Hono<AppEnv>()
     if (!recipe) throw problem(404, "recipe.not_found", "Recipe not found");
     const lang = user.locale === "ja" ? "ja" : "en";
 
-    const result = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx): Promise<{ created: boolean; body: CookResult }> => {
       const cookSessionId = uuidv7();
-      await tx.insert(s.cookSessions).values({ id: cookSessionId, userId: user.id, recipeId: recipe.id, servingsCooked: body.servings, leftoverServings: body.servings - body.eatServings });
+      const claimed = await tx
+        .insert(s.cookSessions)
+        .values({ id: cookSessionId, userId: user.id, clientId: body.clientId, recipeId: recipe.id, servingsCooked: body.servings, leftoverServings: body.servings - body.eatServings })
+        .onConflictDoNothing()
+        .returning({ id: s.cookSessions.id });
+      if (claimed.length === 0) {
+        // retry of a request that already succeeded: return it without touching the pantry again
+        const [existing] = await tx.select({ id: s.cookSessions.id }).from(s.cookSessions).where(and(eq(s.cookSessions.userId, user.id), eq(s.cookSessions.clientId, body.clientId)));
+        const [entry] = await tx.select({ id: s.journalEntries.id }).from(s.journalEntries).where(and(eq(s.journalEntries.userId, user.id), eq(s.journalEntries.clientId, body.clientId)));
+        return { created: false, body: { cookSessionId: existing!.id, journalEntryId: entry?.id ?? null, consumed: [], shortfalls: [], perServing: recipe.perServing } };
+      }
       const consumed: CookResult["consumed"] = [];
       const shortfalls: CookResult["shortfalls"] = [];
       for (const ri of recipe.ingredients) {
@@ -89,18 +102,14 @@ export const planning = new Hono<AppEnv>()
       let journalEntryId: string | null = null;
       if (body.eatServings > 0) {
         const m = rounded(scale(recipe.perServing, body.eatServings * 100));
-        const entry = await insertJournalEntry(tx, {
-          userId: user.id,
-          clientId: body.clientId,
-          mealType: body.mealType,
-          inputType: "from_plan",
-          placeType: "home",
-          items: [{ description: recipe.title[lang], recipeId: recipe.id, confidence: 0.85, ...m }],
-        });
+        const entry = await insertJournalEntry(
+          tx,
+          { userId: user.id, clientId: body.clientId, mealType: body.mealType, inputType: "from_plan", placeType: "home" },
+          async () => [{ description: recipe.title[lang], recipeId: recipe.id, confidence: 0.85, ...m }],
+        );
         journalEntryId = entry.id;
       }
-      const res: CookResult = { cookSessionId, journalEntryId, consumed, shortfalls, perServing: recipe.perServing };
-      return res;
+      return { created: true, body: { cookSessionId, journalEntryId, consumed, shortfalls, perServing: recipe.perServing } };
     });
-    return c.json(result, 201);
+    return c.json(result.body, result.created ? 201 : 200);
   });

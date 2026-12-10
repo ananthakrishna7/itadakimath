@@ -58,6 +58,15 @@ describe("planSuggestions", () => {
     expect(salmon.reasons.map((x) => x.code)).toContain("over_budget");
   });
 
+  it("still penalises cost when the budget is already used up", () => {
+    const r = planSuggestions({ ...base, dailyAllowance: 0, catalog: catalog(), pantry: [] });
+    expect(r.perMealBudget).toBe(0);
+    const salmon = r.suggestions.find((s) => s.id === "salmon")!;
+    expect(salmon.reasons.map((x) => x.code)).toContain("over_budget");
+    const withBudget = planSuggestions({ ...base, dailyAllowance: 3000, catalog: catalog(), pantry: [] }).suggestions.find((s) => s.id === "salmon")!;
+    expect(salmon.score).toBeLessThan(withBudget.score);
+  });
+
   it("never suggests another user's private recipes and ignores expired stock", () => {
     const expired = { ...pantryItem("salmon", 300, -1), status: "expired" as const };
     const r = planSuggestions({ ...base, catalog: catalog(), pantry: [expired] });

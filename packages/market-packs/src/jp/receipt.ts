@@ -50,6 +50,10 @@ export function parseJapaneseReceipt(text: string): ParsedReceipt {
   let inclusiveHint = false;
   const lines: ParsedReceiptLine[] = [];
 
+  let afterTotal = false;
+  /** an item name printed on its own line, waiting for the quantity/price line below it */
+  let pendingName: { name: string; raw: string } | null = null;
+
   for (const raw of rawLines) {
     const line = raw.trim();
     const date = line.match(DATE);
@@ -65,36 +69,49 @@ export function parseJapaneseReceipt(text: string): ParsedReceipt {
 
     if (/内税|税込|\(内/.test(line)) inclusiveHint = true;
 
-    if (/合計/.test(label) && amount !== null) { total = amount; continue; }
+    if (/合計/.test(label) && amount !== null) { total = amount; afterTotal = true; continue; }
     if (/小計/.test(label) && amount !== null) { subtotal = amount; continue; }
     if (/(消費税|外税|内税|税額)/.test(label) && amount !== null) {
       if (!/対象/.test(label)) tax = (tax ?? 0) + amount;
       continue;
     }
+    // payment, change and point lines after the total are never items or discounts
+    if (afterTotal) continue;
+    if (SKIP.test(label)) continue;
 
     const qty = line.match(QTY_LINE);
-    if (qty && lines.length > 0 && !/[^\d\s点個コｺ本パックx×＊*@単¥\\,円]/i.test(line.replace(MONEY_AT_END, ""))) {
-      const prev = lines[lines.length - 1]!;
-      prev.quantity = Number(qty[1]);
-      prev.unitPrice = toNumber(qty[2]!);
-      // the trailing number is the line total only when it differs from the unit price
-      if (amount !== null && amount !== prev.unitPrice) prev.lineTotal = amount;
-      continue;
+    if (qty && !/[^\d\s点個コｺ本パックx×＊*@単¥\\,円]/i.test(line.replace(MONEY_AT_END, ""))) {
+      const quantity = Number(qty[1]);
+      const unitPrice = toNumber(qty[2]!);
+      const trailing = amount !== null && amount !== unitPrice ? amount : null;
+      if (pendingName) {
+        lines.push({ position: lines.length + 1, rawText: `${pendingName.raw} / ${line}`, name: pendingName.name, quantity, unitPrice, lineTotal: trailing ?? quantity * unitPrice, discount: 0 });
+        pendingName = null;
+        continue;
+      }
+      if (lines.length > 0) {
+        const prev = lines[lines.length - 1]!;
+        prev.quantity = quantity;
+        prev.unitPrice = unitPrice;
+        // the trailing number is the line total only when it differs from the unit price
+        if (trailing !== null) prev.lineTotal = trailing;
+        continue;
+      }
     }
 
-    if (DISCOUNT.test(label) && amount !== null && lines.length > 0) {
+    if (amount !== null && lines.length > 0 && (DISCOUNT.test(label) || negative)) {
       lines[lines.length - 1]!.discount += amount;
       continue;
     }
-    if (negative && amount !== null && lines.length > 0) {
-      lines[lines.length - 1]!.discount += amount;
-      continue;
-    }
 
-    if (amount === null || label.length === 0 || SKIP.test(label)) {
-      if (!storeName && lines.length === 0 && amount === null && !SKIP.test(line)) storeName = line;
+    if (amount === null || label.length === 0) {
+      if (amount === null && label.length > 0) {
+        if (!storeName && lines.length === 0) storeName = line;
+        else pendingName = { name: label, raw: raw.trim() };
+      }
       continue;
     }
+    pendingName = null;
 
     let name = label;
     let quantity = 1;

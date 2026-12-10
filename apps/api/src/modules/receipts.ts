@@ -5,7 +5,6 @@ import { schema as s, type Db, type Tx } from "@itadakimath/db";
 import { getPack, isNonFood, matchIngredient, normalizeFoodText, parseJapaneseReceipt } from "@itadakimath/market-packs";
 import { uuidv7 } from "uuidv7";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { getCatalog, type Catalog } from "../lib/catalog.js";
 import { problem } from "../lib/problem.js";
 import { localDate } from "../lib/time.js";
@@ -75,7 +74,6 @@ async function loadReceipt(db: Db | Tx, userId: string, id: string, catalog: Cat
 }
 
 export const receipts = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/receipts", async (c) => {
     const db = c.get("db");
     const rows = await db.select().from(s.receipts).where(eq(s.receipts.userId, c.get("user").id)).orderBy(desc(s.receipts.createdAt)).limit(50);

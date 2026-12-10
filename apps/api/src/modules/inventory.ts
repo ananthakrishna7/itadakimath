@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import { InventoryCreateBody, InventoryEventBody } from "@itadakimath/contracts";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { getCatalog } from "../lib/catalog.js";
 import { problem } from "../lib/problem.js";
 import { localDate } from "../lib/time.js";
@@ -9,7 +8,6 @@ import { validate } from "../lib/validate.js";
 import { addStock, adjustItem, consumeItem, defaultExpiry, discardItem, listInventory } from "./inventory.service.js";
 
 export const inventory = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/inventory", async (c) => {
     const db = c.get("db");
     const user = c.get("user");

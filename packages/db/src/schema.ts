@@ -17,6 +17,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey();
@@ -358,7 +359,8 @@ export const expenses = pgTable(
     receiptId: uuid("receipt_id")
       .unique()
       .references(() => receipts.id, { onDelete: "set null" }),
-    journalEntryId: uuid("journal_entry_id"),
+    // deleting a logged meal removes the spend it created
+    journalEntryId: uuid("journal_entry_id").references((): AnyPgColumn => journalEntries.id, { onDelete: "cascade" }),
     source: text("source").notNull(),
   },
   (t) => [index("expenses_by_month").on(t.userId, t.spentAt)],
@@ -425,16 +427,22 @@ export const satietyLogs = pgTable("satiety_logs", {
   energyScore: integer("energy_score"),
 });
 
-export const cookSessions = pgTable("cook_sessions", {
+export const cookSessions = pgTable(
+  "cook_sessions",
+  {
   id: id(),
   userId: userRef(),
+  /** idempotency key from the client; retries return the original session */
+  clientId: uuid("client_id").notNull().defaultRandom(),
   recipeId: uuid("recipe_id")
     .notNull()
     .references(() => recipes.id),
   servingsCooked: numeric("servings_cooked", { precision: 5, scale: 2, mode: "number" }).notNull(),
   leftoverServings: numeric("leftover_servings", { precision: 5, scale: 2, mode: "number" }).notNull().default(0),
   cookedAt: timestamp("cooked_at", { withTimezone: true }).notNull().defaultNow(),
-});
+  },
+  (t) => [uniqueIndex("cook_sessions_client").on(t.userId, t.clientId)],
+);
 
 export const recipeFavorites = pgTable(
   "recipe_favorites",

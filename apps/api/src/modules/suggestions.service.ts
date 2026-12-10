@@ -29,6 +29,13 @@ export function slotFor(hour: number): { slot: SuggestionsResponse["slot"]; meal
   return { slot: "snack", mealsLeft: 1 };
 }
 
+/** 0..1 penalty for spending `cost` against a per-meal budget; with no money left, any cost is fully over. */
+function overBudgetFactor(cost: number, perMealBudget: number | null): number {
+  if (perMealBudget === null) return 0;
+  if (perMealBudget <= 0) return cost > 0 ? 1 : 0;
+  return Math.min(1, Math.max(0, (cost - perMealBudget) / perMealBudget));
+}
+
 const urgencyWeight = (days: number) => (days <= 1 ? 1 : days <= 3 ? 0.6 : days <= 7 ? 0.25 : 0);
 
 export function planSuggestions(input: PlannerInput): SuggestionsResponse {
@@ -101,8 +108,8 @@ export function planSuggestions(input: PlannerInput): SuggestionsResponse {
     const coverage = totalValue > 0 ? usedValue / totalValue : 0;
     const urgencyNorm = Math.min(1, urgency / 2);
     const { kcalFit, proteinFit } = fit(r.perServing);
-    const overBudget = perMealBudget !== null && perMealBudget > 0 ? Math.max(0, (costToBuy - perMealBudget) / perMealBudget) : 0;
-    const score = 40 * urgencyNorm + 25 * coverage + 20 * kcalFit + 15 * proteinFit - 30 * Math.min(1, overBudget);
+    const overBudget = overBudgetFactor(costToBuy, perMealBudget);
+    const score = 40 * urgencyNorm + 25 * coverage + 20 * kcalFit + 15 * proteinFit - 30 * overBudget;
 
     const reasons: Suggestion["reasons"] = [];
     for (const u of usesExpiring.slice(0, 2)) reasons.push({ code: "uses_expiring", params: { en: u.name.en, ja: u.name.ja, days: u.daysToExpiry } });
@@ -129,8 +136,8 @@ export function planSuggestions(input: PlannerInput): SuggestionsResponse {
   for (const f of catalog.foodItems.values()) {
     const cost = f.typicalPrice ?? 0;
     const { kcalFit, proteinFit } = fit(f.perServing);
-    const overBudget = perMealBudget !== null && perMealBudget > 0 ? Math.max(0, (cost - perMealBudget) / perMealBudget) : 0;
-    const score = 20 * kcalFit + 15 * proteinFit - 30 * Math.min(1, overBudget);
+    const overBudget = overBudgetFactor(cost, perMealBudget);
+    const score = 20 * kcalFit + 15 * proteinFit - 30 * overBudget;
     const reasons: Suggestion["reasons"] = [{ code: "no_cooking" }, { code: "cost_to_buy", params: { amount: cost } }];
     if (kcalFit >= 0.7) reasons.push({ code: "fits_calories", params: { kcal: f.perServing.caloriesKcal } });
     if (f.perServing.proteinG >= mealProtein) reasons.push({ code: "high_protein", params: { g: f.perServing.proteinG } });

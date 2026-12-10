@@ -45,6 +45,24 @@ describe("parseJapaneseReceipt", () => {
   });
 });
 
+describe("receipt edge cases", () => {
+  it("joins an item name with the quantity line printed below it", () => {
+    const r = parseJapaneseReceipt("店\nキャベツ ¥198\n豚こま切れ\n2個 x 単298 596\n合計 ¥794");
+    expect(r.lines.map((l) => [l.name, l.quantity, l.unitPrice, l.lineTotal])).toEqual([
+      ["キャベツ", 1, 198, 198],
+      ["豚こま切れ", 2, 298, 596],
+    ]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("does not treat point redemptions or payment lines as discounts", () => {
+    const r = parseJapaneseReceipt("店\nキャベツ ¥198\nポイント利用 -¥100\n合計 ¥198\nポイント利用 -¥50\n現金 ¥200");
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines[0]!.discount).toBe(0);
+    expect(r.total).toBe(198);
+  });
+});
+
 describe("matchIngredient", () => {
   it("matches half-width katakana and kanji names", () => {
     expect(matchIngredient("ｷｬﾍﾞﾂ", pack)?.ingredient.ref).toBe("jp.ing.cabbage");

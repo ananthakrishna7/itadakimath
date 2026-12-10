@@ -5,7 +5,8 @@ import { sql } from "drizzle-orm";
 import type { Db } from "@itadakimath/db";
 import type { AppEnv } from "./context.js";
 import type { Env } from "./env.js";
-import { csrfGuard } from "./lib/auth.js";
+import { HTTPException } from "hono/http-exception";
+import { csrfGuard, requireUser } from "./lib/auth.js";
 import { HttpProblem, sendProblem } from "./lib/problem.js";
 import { auth } from "./modules/auth.js";
 import { budget } from "./modules/budget.js";
@@ -35,7 +36,8 @@ export function createApp(deps: { db: Db; env: Env }) {
 
   const v1 = new Hono<AppEnv>();
   v1.use(csrfGuard);
-  v1.route("/", auth);
+  v1.route("/", auth); // public: register, login, logout (/me routes carry their own guard)
+  v1.use(requireUser); // everything mounted below requires a session — one lookup per request
   v1.route("/", profile);
   v1.route("/", foods);
   v1.route("/", inventory);
@@ -43,11 +45,16 @@ export function createApp(deps: { db: Db; env: Env }) {
   v1.route("/", journal);
   v1.route("/", budget);
   v1.route("/", planning);
-  v1.notFound((c) => sendProblem(c, new HttpProblem(404, "not_found", "Not found")));
   app.route("/v1", v1);
+  // notFound must live on the root app: Hono ignores it on mounted sub-apps
+  app.notFound((c) => sendProblem(c, new HttpProblem(404, "not_found", "Not found")));
 
   app.onError((err, c) => {
     if (err instanceof HttpProblem) return sendProblem(c, err);
+    if (err instanceof HTTPException && err.status < 500) {
+      // e.g. malformed JSON rejected by the validator
+      return sendProblem(c, new HttpProblem(err.status, "bad_request", err.message || "Bad request"));
+    }
     console.error(JSON.stringify({ level: "error", requestId: c.get("requestId" as never), message: err.message, stack: err.stack }));
     // never leak internals
     return sendProblem(c, new HttpProblem(500, "internal_error", "Something went wrong"));

@@ -5,7 +5,6 @@ import { schema as s, type Db } from "@itadakimath/db";
 import { calculateTargets, type GoalType } from "@itadakimath/nutrition-core";
 import { uuidv7 } from "uuidv7";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { problem } from "../lib/problem.js";
 import { localDate } from "../lib/time.js";
 import { validate } from "../lib/validate.js";
@@ -38,7 +37,6 @@ export async function currentTargets(db: Db, userId: string): Promise<Targets | 
 }
 
 export const profile = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/profile", async (c) => {
     const db = c.get("db");
     const userId = c.get("user").id;

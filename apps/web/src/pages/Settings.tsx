@@ -15,8 +15,9 @@ export function SettingsPage() {
   const signOut = useMutation({
     mutationFn: () => api("POST", "/auth/logout"),
     onSuccess: () => {
-      qc.clear();
-      void qc.invalidateQueries({ queryKey: ["me"] });
+      // drop every cached query from this session, then flip the session to signed-out
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== "me" });
+      qc.setQueryData(["me"], null);
     },
   });
   return (

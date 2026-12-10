@@ -5,7 +5,6 @@ import { schema as s, type Db, type Tx } from "@itadakimath/db";
 import { rounded, scale } from "@itadakimath/nutrition-core";
 import { uuidv7 } from "uuidv7";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { getCatalog } from "../lib/catalog.js";
 import { problem } from "../lib/problem.js";
 import { dayRange, localDate } from "../lib/time.js";
@@ -65,6 +64,13 @@ export async function journalForDay(db: Db, userId: string, tz: string, day: str
   });
 }
 
+type JournalItemInsert = Macros & { description: string; quantityG?: number | null; recipeId?: string; foodItemId?: string; inventoryItemId?: string; confidence?: number };
+
+/**
+ * Insert-or-return by (user, clientId). Side effects (stock consumption, items, expenses) run in
+ * `build` only when this call created the entry, so retries never double-count. A concurrent
+ * duplicate blocks on the unique index until the first transaction commits, then sees the conflict.
+ */
 export async function insertJournalEntry(
   tx: Tx,
   input: {
@@ -76,8 +82,8 @@ export async function insertJournalEntry(
     placeType?: string | null;
     costAmount?: number | null;
     rawText?: string | null;
-    items: Array<Macros & { description: string; quantityG?: number | null; recipeId?: string; foodItemId?: string; inventoryItemId?: string; confidence?: number }>;
   },
+  build: () => Promise<JournalItemInsert[]>,
 ): Promise<{ id: string; created: boolean }> {
   const id = uuidv7();
   const inserted = await tx
@@ -99,8 +105,9 @@ export async function insertJournalEntry(
     const [existing] = await tx.select({ id: s.journalEntries.id }).from(s.journalEntries).where(and(eq(s.journalEntries.userId, input.userId), eq(s.journalEntries.clientId, input.clientId)));
     return { id: existing!.id, created: false };
   }
+  const items = await build();
   await tx.insert(s.journalItems).values(
-    input.items.map((i) => ({
+    items.map((i) => ({
       id: uuidv7(),
       journalEntryId: id,
       recipeId: i.recipeId ?? null,
@@ -132,7 +139,6 @@ export async function insertJournalEntry(
 }
 
 export const journal = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/journal", async (c) => {
     const user = c.get("user");
     const day = c.req.query("date") ?? localDate(user.timezone);
@@ -148,34 +154,35 @@ export const journal = new Hono<AppEnv>()
 
     const result = await db.transaction(async (tx) => {
       const item = body.item;
-      let inputType = "text";
-      let items: Parameters<typeof insertJournalEntry>[1]["items"];
-      if (item.kind === "food_item") {
-        const f = catalog.foodItems.get(item.foodItemId);
-        if (!f) throw problem(422, "journal.unknown_food_item", "Unknown food item");
-        const m = rounded(scale(f.perServing, item.servings * 100));
-        inputType = "from_pantry";
-        items = [{ description: f.name[lang], quantityG: f.servingSizeG ? f.servingSizeG * item.servings : null, foodItemId: f.id, confidence: 0.7, ...m }];
-      } else if (item.kind === "inventory") {
-        const { item: inv, used } = await consumeItem(tx, user.id, item.inventoryItemId, item.grams, { type: "journal_item" });
-        const ing = inv.ingredientId ? catalog.ingredients.get(inv.ingredientId) : undefined;
-        if (!ing) throw problem(422, "journal.no_nutrition", "This pantry item has no nutrition data");
-        inputType = "from_pantry";
-        items = [{ description: inv.displayName, quantityG: used, inventoryItemId: inv.id, confidence: 0.9, ...rounded(scale(ing.per100g, used)) }];
-      } else {
-        items = [{ description: item.description, caloriesKcal: item.caloriesKcal, proteinG: item.proteinG, carbsG: item.carbsG, fatG: item.fatG, saltEquivG: 0, confidence: 0.5 }];
-      }
-      return insertJournalEntry(tx, {
-        userId: user.id,
-        clientId: body.clientId,
-        mealType: body.mealType,
-        inputType,
-        ...(body.eatenAt ? { eatenAt: new Date(body.eatenAt) } : {}),
-        placeType: body.placeType ?? null,
-        costAmount: body.costAmount ?? null,
-        rawText: item.kind === "manual" ? item.description : null,
-        items,
-      });
+      const inputType = item.kind === "manual" ? "text" : "from_pantry";
+      return insertJournalEntry(
+        tx,
+        {
+          userId: user.id,
+          clientId: body.clientId,
+          mealType: body.mealType,
+          inputType,
+          ...(body.eatenAt ? { eatenAt: new Date(body.eatenAt) } : {}),
+          placeType: body.placeType ?? null,
+          costAmount: body.costAmount ?? null,
+          rawText: item.kind === "manual" ? item.description : null,
+        },
+        async () => {
+          if (item.kind === "food_item") {
+            const f = catalog.foodItems.get(item.foodItemId);
+            if (!f) throw problem(422, "journal.unknown_food_item", "Unknown food item");
+            const m = rounded(scale(f.perServing, item.servings * 100));
+            return [{ description: f.name[lang], quantityG: f.servingSizeG ? f.servingSizeG * item.servings : null, foodItemId: f.id, confidence: 0.7, ...m }];
+          }
+          if (item.kind === "inventory") {
+            const { item: inv, used } = await consumeItem(tx, user.id, item.inventoryItemId, item.grams, { type: "journal_item" });
+            const ing = inv.ingredientId ? catalog.ingredients.get(inv.ingredientId) : undefined;
+            if (!ing) throw problem(422, "journal.no_nutrition", "This pantry item has no nutrition data");
+            return [{ description: inv.displayName, quantityG: used, inventoryItemId: inv.id, confidence: 0.9, ...rounded(scale(ing.per100g, used)) }];
+          }
+          return [{ description: item.description, caloriesKcal: item.caloriesKcal, proteinG: item.proteinG, carbsG: item.carbsG, fatG: item.fatG, saltEquivG: 0, confidence: 0.5 }];
+        },
+      );
     });
     return c.json({ id: result.id }, result.created ? 201 : 200);
   })

@@ -49,8 +49,8 @@ export const InventoryCreateBody = z.object({
   expiresOn: isoDate.optional(),
 });
 export const InventoryEventBody = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("consume"), quantityG: z.number().positive() }),
-  z.object({ type: z.literal("adjust"), quantityG: z.number().min(0) }),
+  z.object({ type: z.literal("consume"), quantityG: z.number().positive().max(100_000) }),
+  z.object({ type: z.literal("adjust"), quantityG: z.number().min(0).max(100_000) }),
   z.object({ type: z.literal("discard") }),
 ]);
 

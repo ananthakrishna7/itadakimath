@@ -18,7 +18,12 @@ const app = createApp({ db, env });
 const webDist = env.ITM_WEB_DIST ?? resolve(fileURLToPath(new URL(".", import.meta.url)), "../../web/dist");
 if (existsSync(webDist)) {
   app.use("/assets/*", serveStatic({ root: webDist }));
-  app.get("*", serveStatic({ root: webDist, path: "index.html" }));
+  const spa = serveStatic({ root: webDist, path: "index.html" });
+  // client-side routes get index.html; unknown API paths must still 404 as problem details
+  app.get("*", async (c, next) => {
+    if (c.req.path.startsWith("/v1/") || c.req.path.startsWith("/health")) return c.notFound();
+    return (await spa(c, next)) ?? c.notFound();
+  });
 }
 
 serve({ fetch: app.fetch, port: env.API_PORT, hostname: "0.0.0.0" }, (info) => {

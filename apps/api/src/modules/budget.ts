@@ -4,7 +4,6 @@ import { BudgetBody, ExpenseCreateBody, MonthParam } from "@itadakimath/contract
 import { schema as s } from "@itadakimath/db";
 import { uuidv7 } from "uuidv7";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { problem } from "../lib/problem.js";
 import { localDate, monthOf, monthRange } from "../lib/time.js";
 import { validate } from "../lib/validate.js";
@@ -17,7 +16,6 @@ const parseMonth = (m: string) => {
 };
 
 export const budget = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/budgets/:month/status", async (c) => {
     const user = c.get("user");
     const today = localDate(user.timezone);

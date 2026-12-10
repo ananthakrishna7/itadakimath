@@ -4,7 +4,6 @@ import type { FoodItem, Recipe } from "@itadakimath/contracts";
 import { schema as s } from "@itadakimath/db";
 import { normalizeFoodText } from "@itadakimath/market-packs";
 import type { AppEnv } from "../context.js";
-import { requireUser } from "../lib/auth.js";
 import { getCatalog, type Catalog, type CatalogRecipe } from "../lib/catalog.js";
 import { problem } from "../lib/problem.js";
 
@@ -22,7 +21,6 @@ export function toApiRecipe(r: CatalogRecipe, catalog: Catalog): Recipe {
 }
 
 export const foods = new Hono<AppEnv>()
-  .use(requireUser)
   .get("/foods/search", async (c) => {
     const q = normalizeFoodText(c.req.query("q") ?? "");
     if (q.length < 1) return c.json({ ingredients: [] });
