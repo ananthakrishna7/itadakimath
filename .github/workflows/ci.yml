@@ -45,11 +45,54 @@ jobs:
           PUPPETEER_SKIP_DOWNLOAD: "1"
         run: ./scripts/render-diagrams.sh docs/diagrams --check
 
+  build-test:
+    name: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  integration:
+    name: integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: itadakimath
+          POSTGRES_PASSWORD: itadakimath
+          POSTGRES_DB: itadakimath
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U itadakimath"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://itadakimath:itadakimath@localhost:5432/itadakimath_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
   # Single required status check. Add every new job to `needs`.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [docs-links, diagrams]
+    needs: [docs-links, diagrams, build-test, integration]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job did not pass

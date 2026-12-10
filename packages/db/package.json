@@ -1,0 +1,30 @@
+{
+  "name": "@itadakimath/db",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "generate": "drizzle-kit generate",
+    "migrate": "node dist/cli.js migrate",
+    "seed": "node dist/cli.js seed"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11"
+  },
+  "dependencies": {
+    "@itadakimath/market-packs": "workspace:*",
+    "@itadakimath/nutrition-core": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.3.0",
+    "uuidv7": "^1.2.1"
+  }
+}
