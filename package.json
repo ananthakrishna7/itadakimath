@@ -1,0 +1,27 @@
+{
+  "name": "itadakimath",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel --filter=@itadakimath/api --filter=@itadakimath/web",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "db:up": "docker compose up -d db",
+    "db:migrate": "pnpm --filter @itadakimath/db migrate",
+    "db:seed": "pnpm --filter @itadakimath/db seed",
+    "start": "pnpm --filter @itadakimath/api start"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "turbo": "^2.11.14",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

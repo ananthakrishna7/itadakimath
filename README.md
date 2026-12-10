@@ -8,8 +8,8 @@ target and within budget. It takes very little typing, and works in English and 
 
 ![The food loop](docs/diagrams/the-food-loop.png)
 
-> **Status: design / prototype.** No release yet. The product and architecture docs below are the
-> current source of truth. Code is coming next. See the [roadmap](docs/ROADMAP.md).
+> **Status: working prototype (P0 web slice).** No release yet. The docs below are the source of truth;
+> the code implements the core loop. See the [roadmap](docs/ROADMAP.md) and [what's built](#whats-in-the-prototype).
 
 ## What it does
 
@@ -20,6 +20,46 @@ target and within budget. It takes very little typing, and works in English and 
 - **Honest nutrition:** computed from reference data (e.g. Japan's MEXT tables). Estimates show their source and confidence.
 - **Markets, not just languages:** food data, units and receipt formats come from market packs (Japan, Global; more to come).
 - **Yours to run:** self-host with Docker, bring your own AI key or use local models with Ollama, and connect Grocy and Mealie.
+
+## Run it locally
+
+Requirements: Node 24, pnpm (via corepack), Docker.
+
+```bash
+pnpm install
+pnpm db:up                                   # Postgres (pgvector) in Docker
+pnpm build                                   # build shared packages
+ITM_OPEN_REGISTRATION=true pnpm dev          # API on :4000 (migrates + seeds on start), web on :5173
+```
+
+Open http://localhost:5173, create an account (the first one becomes admin), set your targets, then
+**Receipts → Add a receipt → Use a sample receipt** to see the whole loop.
+
+Production-style single process (API serves the built web app on :4000):
+
+```bash
+pnpm build && pnpm start
+```
+
+Tests: `pnpm test` (unit) and `pnpm test:integration` (needs the Docker Postgres; uses an `itadakimath_test` database).
+
+### What's in the prototype
+
+| Works now | Not yet |
+|---|---|
+| Accounts with sessions (first user is admin) | OIDC, password reset |
+| Profile → BMI/BMR/TDEE, calorie, protein and salt targets | Adaptive targets |
+| Japan market pack (seed ingredients, konbini items, recipes, expiry defaults) | Full MEXT import, barcode lookup |
+| Receipt **text** → parsed, matched lines → review → pantry + expense in one step; learns your corrections | Photo OCR / AI parsing (needs a provider) |
+| Pantry with expiry, use, throw away (event history) | Low-stock thresholds |
+| Next-meal suggestions scored by expiring stock, pantry coverage, targets and budget | Multi-day meal plans, shopping list |
+| Cook a recipe → pantry deducted (cooked rice from raw rice) + journal entry | Leftovers |
+| Journal (bought food, pantry, manual) with satiety ratings; konbini/eating-out cost → budget | Voice/photo logging, symptoms |
+| Monthly budget, daily allowance, spending by category | Reports |
+| EN / JA throughout | Other locales |
+
+Nutrition values are rounded approximations based on Japan's MEXT food composition tables and are not
+individually verified; konbini items are generic examples.
 
 ## Documentation
 

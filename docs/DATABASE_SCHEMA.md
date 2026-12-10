@@ -637,6 +637,25 @@ Background jobs are stored by **pg-boss** in its own `pgboss` schema.
 | AI | ai_runs, conversations, conversation_messages, food_memories, embeddings |
 | Integrations & platform | expiry_defaults, integration_connections, integration_sync_runs, external_refs, data_requests, reports |
 
+## Prototype implementation notes
+
+The Drizzle schema in `packages/db/src/schema.ts` implements the P0 subset of the tables above (migrations in
+`packages/db/drizzle/`). Differences from this outline, to be folded back in when the features settle:
+
+- `pack_ref text unique` on `ingredients`, `food_items` and `recipes`: a stable market-pack identifier so pack
+  upgrades update rows in place.
+- `ingredient_aliases.is_primary`: marks the display name per locale.
+- `food_items.name` and `recipes.title` are `jsonb` (`{"en": …, "ja": …}`) instead of a single text column.
+- `receipts` adds `tax_mode`, `raw_text`, `warnings`; `receipt_lines` adds `stock_grams` and `storage_location`
+  (what goes into the pantry on confirm).
+- `user_profiles` drops `occupation_type`, `cooking_skill` and `kitchen_equipment` for now; the goal lives in
+  `health_goals` (one active row per user).
+- Not yet created: `devices`, `consents`, `dietary_restrictions`, `food_preferences`, `body_measurements`,
+  `unit_conversions` beyond piece weights, `meal_plans`, `meal_plan_items`, `shopping_list_items`, `symptom_logs`,
+  `health_states`, `budget_allocations`, AI/memory tables, integration tables, `data_requests`, `reports`.
+- Day and month boundaries are computed in the API from the user's IANA timezone (`Intl`) and queried as UTC
+  ranges, rather than with `AT TIME ZONE` in SQL. Some Postgres builds lack legacy aliases such as `Asia/Calcutta`.
+
 ## Scaling notes
 
 See [ADR 0002](adr/0002-postgres-pgvector.md) for the staged path. In short:
