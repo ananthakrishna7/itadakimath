@@ -28,3 +28,16 @@ NutriPilot combines nutrition planning, behavioral learning, multilingual AI, gr
 
 ## Long-Term Goal
 Become an AI nutrition concierge that automatically manages food decisions, purchasing, inventory, health context, and dietary goals.
+
+
+## License & editions
+
+- **Code:** [GNU AGPL v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). You may self-host, modify and
+  redistribute NutriPilot. If you run a modified version as a network service, you must make your
+  modified source available to its users.
+- **Docs:** [CC BY 4.0](docs/LICENSE.md).
+- **Name:** "NutriPilot™" is a trademark and is not licensed for use by forks or third-party hosted services.
+- **Editions:** NutriPilot is designed to be fully self-hostable. A managed edition (NutriPilot Cloud)
+  is planned; it runs the same code with hosting, backups and bundled AI handled for you.
+
+Versions published before the license change remain available under the MIT license.
